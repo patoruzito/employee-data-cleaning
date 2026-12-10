@@ -1,0 +1,43 @@
+[project]
+name = "employee-data-cleaning"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "patoruzito", email = "leo.lopez.oro@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "nicegui>=4.1.0",
+    "pandas>=3.1.2",
+    "plotly>=7.2.0",
+    "pywebview[qt]>=6.2.1",
+]
+
+[project.scripts]
+employee-data-cleaning = "employee_cleaning:main"
+clean-employees = "employee_cleaning.pipeline:main"
+employees-dashboard = "employee_cleaning.app:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.7",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+docs = [
+    "furo>=2025.12.19",
+    "myst-nb>=1.4.0",
+    "myst-parser>=5.2.0",
+    "sphinx>=9.1.1",
+    "sphinx-autobuild>=2025.8.25",
+]
+
+[tool.uv.build-backend]
+module-name = "employee_cleaning"
