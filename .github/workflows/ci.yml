@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv no publica tags mayores (v10) desde v8
       - run: uv sync --all-groups
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
