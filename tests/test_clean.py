@@ -4,6 +4,7 @@ import pytest
 from employee_cleaning.clean import (
     CATEGORICAL_COLS,
     clean,
+    clean_phone,
     coerce_numeric,
     handle_missing,
     parse_dates,
@@ -43,7 +44,7 @@ def test_clean_end_to_end_does_not_mutate_input():
     assert out["remote_work"].dtype == "boolean"
     assert out["performance_score"].cat.ordered
     assert "email" not in out.columns
-    assert out["phone"].isna().all()
+    assert out["phone"].isna().all()  # "-123": truncado -> NA
     assert out.loc["EMP2", "age_imputed"] and not out.loc["EMP1", "age_imputed"]
 
 
@@ -88,16 +89,29 @@ def test_categoricals_collapse_spaces_and_map_bools():
     assert out["remote_work"].tolist() == [False]
 
 
-def test_handle_missing_drops_salary_na_and_keeps_valid_phone():
+def test_handle_missing_drops_salary_na_imputes_age():
     df = pd.DataFrame(
         {
             "salary": [1.0, None, 2.0],
             "age": pd.array([20, 30, None], dtype="Int64"),
             "email": ["x", "y", "z"],
-            "phone": pd.array(["5551234567", "1", "-1"], dtype="string"),
         }
     )
     out = handle_missing(df)
     assert len(out) == 2
     assert out["age"].tolist() == [20, 20]  # mediana de lo que queda tras descartar
-    assert out["phone"].tolist()[0] == "5551234567" and pd.isna(out["phone"].iloc[1])
+    assert out["age_imputed"].tolist() == [False, True]
+    assert "email" not in out.columns
+
+
+def test_clean_phone_keeps_last_10_digits_or_na():
+    df = pd.DataFrame(
+        {
+            "phone": pd.array(
+                ["-5551234567", "(1) 555-123-4567", "-123", None], dtype="string"
+            )
+        }
+    )
+    out = clean_phone(df)["phone"]
+    assert out.tolist()[:2] == ["5551234567", "5551234567"]
+    assert out.iloc[2:].isna().all()

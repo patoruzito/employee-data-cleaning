@@ -119,15 +119,24 @@ def handle_missing(df: pd.DataFrame) -> pd.DataFrame:
     )
 
     # email: todos placeholders first.last@example.com -> no aporta, se excluye.
-    # phone: todos negativos/longitud inválida (basura de export) -> NA si no son 10 dígitos.
     # name: el CSV no trae columna Name (verificado en INSPECT), nada que eliminar.
-    return out.drop(columns="email").assign(
-        phone=out["phone"].where(out["phone"].str.fullmatch(r"\d{10}"), pd.NA)
-    )
+    return out.drop(columns="email")
+
+
+def clean_phone(df: pd.DataFrame) -> pd.DataFrame:
+    """Quita todo lo que no sea dígito y conserva los últimos 10.
+
+    En el crudo todos traen un '-' adelante (artefacto de export). Si tras limpiar
+    quedan menos de 10 dígitos el número está truncado -> NA en vez de uno parcial.
+    """
+    digits = df["phone"].str.replace(r"\D", "", regex=True).str[-10:]
+    phone = digits.where(digits.str.len() == 10, pd.NA)
+    logger.info("phone: %d válidos, %d -> NA", phone.notna().sum(), phone.isna().sum())
+    return df.assign(phone=phone)
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """Pipeline completo de la fase 4 sobre el crudo de load_raw()."""
+    """Pipeline completo (fases 4-5) sobre el crudo de load_raw()."""
     return (
         df.pipe(standardize_column_names)
         .pipe(set_index)
@@ -136,4 +145,5 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
         .pipe(split_department_region)
         .pipe(standardize_categoricals, CATEGORICAL_COLS)
         .pipe(handle_missing)
+        .pipe(clean_phone)
     )
