@@ -46,13 +46,9 @@ def validate(df: pd.DataFrame) -> list[str]:
             errors.append(f"{col}: valores no permitidos {sorted(extra)}")
 
     if df["remote_work"].dtype != "boolean":
-        errors.append(
-            f"remote_work: dtype {df['remote_work'].dtype}, se esperaba boolean"
-        )
+        errors.append(f"remote_work: dtype {df['remote_work'].dtype}, se esperaba boolean")
 
-    bad_phone = df["phone"].notna() & ~df["phone"].str.fullmatch(r"\d{10}").fillna(
-        False
-    )
+    bad_phone = df["phone"].notna() & ~df["phone"].str.fullmatch(r"\d{10}").fillna(False)
     if bad_phone.any():
         errors.append(f"phone: {bad_phone.sum()} sin formato de 10 dígitos")
     return errors

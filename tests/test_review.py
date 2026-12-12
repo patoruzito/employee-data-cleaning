@@ -50,9 +50,7 @@ def test_duplicate_ids_fail():
 
 
 def test_assert_valid_raises_with_all_errors():
-    df = valid_df(
-        salary=pd.array([-1.0, 1.0], dtype="Float64"), region=["Mars", "Texas"]
-    )
+    df = valid_df(salary=pd.array([-1.0, 1.0], dtype="Float64"), region=["Mars", "Texas"])
     try:
         assert_valid(df)
     except ValueError as e:
@@ -62,9 +60,7 @@ def test_assert_valid_raises_with_all_errors():
 
 
 def test_compare_profiles_aligns_renamed_columns():
-    before = pd.DataFrame(
-        {"Employee_ID": ["a", "b"], "Age": ["1", None]}, dtype="string"
-    )
+    before = pd.DataFrame({"Employee_ID": ["a", "b"], "Age": ["1", None]}, dtype="string")
     after = pd.DataFrame(
         {"employee_id": ["a", "b"], "age": pd.array([1, 1], dtype="Int64")}
     ).set_index("employee_id")

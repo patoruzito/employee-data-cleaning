@@ -42,3 +42,13 @@ docs = [
 
 [tool.uv.build-backend]
 module-name = "employee_cleaning"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "PD"] # PD = reglas específicas de pandas
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

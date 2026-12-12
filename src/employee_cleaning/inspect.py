@@ -12,8 +12,6 @@ def profile(df: pd.DataFrame, n_examples: int = 3) -> pd.DataFrame:
             "nulls": nulls,
             "pct_nulls": (nulls / len(df) * 100).round(2) if len(df) else 0.0,
             "unique": df.nunique(),
-            "examples": [
-                list(df[c].dropna().unique()[:n_examples]) for c in df.columns
-            ],
+            "examples": [list(df[c].dropna().unique()[:n_examples]) for c in df.columns],
         }
     )

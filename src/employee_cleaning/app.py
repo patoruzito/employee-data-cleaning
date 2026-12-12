@@ -14,9 +14,7 @@ from employee_cleaning.export import read_clean_csv
 logger = logging.getLogger(__name__)
 
 
-def filter_df(
-    df: pd.DataFrame, departments: list[str], regions: list[str]
-) -> pd.DataFrame:
+def filter_df(df: pd.DataFrame, departments: list[str], regions: list[str]) -> pd.DataFrame:
     """Selección vacía = sin filtro."""
     mask = pd.Series(True, index=df.index)
     if departments:
@@ -67,9 +65,7 @@ def build_ui(df: pd.DataFrame) -> None:
                 logger.exception("Falló la limpieza")
                 ui.notify(f"Falló la limpieza: {e}", type="negative", multi_line=True)
             else:
-                ui.notify(
-                    f"Limpieza re-ejecutada: {len(data['df'])} filas", type="positive"
-                )
+                ui.notify(f"Limpieza re-ejecutada: {len(data['df'])} filas", type="positive")
                 dashboard.refresh()
             finally:
                 button.enable()
@@ -97,16 +93,12 @@ def build_ui(df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    """CLI ``employees-dashboard``: ``--desktop`` abre ventana nativa, ``--port`` elige el puerto."""
+    """CLI ``employees-dashboard``: ``--desktop`` (ventana nativa) y ``--port``."""
     parser = argparse.ArgumentParser(description="Dashboard del dataset limpio.")
-    parser.add_argument(
-        "--desktop", action="store_true", help="Abrir como app de escritorio"
-    )
+    parser.add_argument("--desktop", action="store_true", help="Abrir como app de escritorio")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
-    logging.basicConfig(
-        level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
-    )
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     if not PROCESSED_CSV.exists():
         logger.info("No existe %s: corriendo la limpieza primero", PROCESSED_CSV)

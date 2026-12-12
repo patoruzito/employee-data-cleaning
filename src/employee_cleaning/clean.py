@@ -18,9 +18,7 @@ CATEGORICAL_COLS = [
 ]
 JOIN_DATE_FORMAT = "%m/%d/%Y"  # verificado en INSPECT: todas M/D/YYYY, 0 NaT
 
-PERFORMANCE = pd.CategoricalDtype(
-    ["Poor", "Average", "Good", "Excellent"], ordered=True
-)
+PERFORMANCE = pd.CategoricalDtype(["Poor", "Average", "Good", "Excellent"], ordered=True)
 BOOL_MAP = {"true": True, "yes": True, "false": False, "no": False}
 # Valores canónicos: los observados en INSPECT (6 deptos, 6 regiones).
 # Los usa standardize_categoricals (mayúsculas) y review.validate (permitidos).
@@ -55,16 +53,12 @@ def coerce_numeric(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     for c in cols:
         converted = pd.to_numeric(df[c], errors="coerce")
         lost = int((converted.isna() & df[c].notna()).sum())
-        logger.info(
-            "%s: %d valores no numéricos -> NA, dtype %s", c, lost, converted.dtype
-        )
+        logger.info("%s: %d valores no numéricos -> NA, dtype %s", c, lost, converted.dtype)
         out[c] = converted
     return out
 
 
-def parse_dates(
-    df: pd.DataFrame, cols: list[str], fmt: str = JOIN_DATE_FORMAT
-) -> pd.DataFrame:
+def parse_dates(df: pd.DataFrame, cols: list[str], fmt: str = JOIN_DATE_FORMAT) -> pd.DataFrame:
     """to_datetime con formato fijo; reporta NaT, fechas futuras y rango."""
     out = df.copy()
     today = pd.Timestamp.today().normalize()
@@ -87,9 +81,7 @@ def parse_dates(
 def split_department_region(df: pd.DataFrame) -> pd.DataFrame:
     """'Cloud Tech-Texas' -> department='Cloud Tech', region='Texas' (corta en el primer '-')."""
     parts = df["department_region"].str.partition("-")
-    return df.drop(columns="department_region").assign(
-        department=parts[0], region=parts[2]
-    )
+    return df.drop(columns="department_region").assign(department=parts[0], region=parts[2])
 
 
 def standardize_categoricals(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
@@ -128,18 +120,14 @@ def handle_missing(df: pd.DataFrame) -> pd.DataFrame:
     # Categorías que quedaron sin filas se sacan: el CSV no puede guardarlas y el
     # round-trip fallaría. Las ordenadas (escala fija Poor..Excellent) se mantienen.
     unordered = [
-        c
-        for c, t in out.dtypes.items()
-        if isinstance(t, pd.CategoricalDtype) and not t.ordered
+        c for c, t in out.dtypes.items() if isinstance(t, pd.CategoricalDtype) and not t.ordered
     ]
     out = out.assign(**{c: out[c].cat.remove_unused_categories() for c in unordered})
 
     # age: ~20% NA, descartar perdería un quinto del dataset -> mediana + flag trazable.
     median_age = round(out["age"].median())
     out = out.assign(age_imputed=out["age"].isna(), age=out["age"].fillna(median_age))
-    logger.info(
-        "age: %d imputadas con mediana %d", int(out["age_imputed"].sum()), median_age
-    )
+    logger.info("age: %d imputadas con mediana %d", int(out["age_imputed"].sum()), median_age)
 
     # email: todos placeholders first.last@example.com -> no aporta, se excluye.
     # name: el CSV no trae columna Name (verificado en INSPECT), nada que eliminar.

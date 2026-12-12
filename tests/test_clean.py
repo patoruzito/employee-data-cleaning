@@ -128,9 +128,7 @@ def test_clean_phone_returns_10_digits(messy_df):
 
 
 def test_unexpected_score_and_bool_become_na_with_warning(caplog):
-    df = pd.DataFrame(
-        {"performance_score": ["Great"], "remote_work": ["maybe"]}, dtype="string"
-    )
+    df = pd.DataFrame({"performance_score": ["Great"], "remote_work": ["maybe"]}, dtype="string")
     out = standardize_categoricals(df, ["performance_score", "remote_work"])
     assert out.isna().all().all()
     assert "performance_score: 1 valores fuera de lo esperado" in caplog.text

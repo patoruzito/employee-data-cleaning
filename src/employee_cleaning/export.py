@@ -50,9 +50,7 @@ def read_clean_csv(path: Path) -> pd.DataFrame:
     # dtype="category" directo daría categorías tipo str; el limpio las tiene
     # tipo string (vienen de columnas string), así que string -> category.
     # isinstance: CategoricalDtype(...) == "category" también da True.
-    cats = [
-        c for c, t in CLEAN_DTYPES.items() if isinstance(t, str) and t == "category"
-    ]
+    cats = [c for c, t in CLEAN_DTYPES.items() if isinstance(t, str) and t == "category"]
     df = pd.read_csv(
         path,
         dtype=CLEAN_DTYPES | dict.fromkeys(cats, "string"),

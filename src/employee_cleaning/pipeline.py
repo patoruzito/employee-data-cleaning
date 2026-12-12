@@ -28,11 +28,7 @@ def main() -> None:
     """CLI ``clean-employees``: ``--input`` CSV crudo, ``--output`` carpeta de salida."""
     parser = argparse.ArgumentParser(description="Limpia el dataset de empleados.")
     parser.add_argument("--input", type=Path, default=RAW_CSV, help="CSV crudo")
-    parser.add_argument(
-        "--output", type=Path, default=PROCESSED_DIR, help="carpeta de salida"
-    )
+    parser.add_argument("--output", type=Path, default=PROCESSED_DIR, help="carpeta de salida")
     args = parser.parse_args()
-    logging.basicConfig(
-        level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
-    )
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     run(args.input, args.output)

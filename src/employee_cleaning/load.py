@@ -53,20 +53,12 @@ def load_raw(path: Path) -> pd.DataFrame:
     info = sniff_file(path)
     encoding = info["encoding"]
     try:
-        df = pd.read_csv(
-            path, sep=info["delimiter"], encoding=encoding, dtype=RAW_DTYPES
-        )
+        df = pd.read_csv(path, sep=info["delimiter"], encoding=encoding, dtype=RAW_DTYPES)
     except UnicodeDecodeError:
-        logger.warning(
-            "Fallo decodificando %s con %s, reintento con latin-1", path, encoding
-        )
+        logger.warning("Fallo decodificando %s con %s, reintento con latin-1", path, encoding)
         encoding = "latin-1"
-        df = pd.read_csv(
-            path, sep=info["delimiter"], encoding=encoding, dtype=RAW_DTYPES
-        )
-    logger.info(
-        "Cargado %s con encoding=%s, delimitador=%r", path, encoding, info["delimiter"]
-    )
+        df = pd.read_csv(path, sep=info["delimiter"], encoding=encoding, dtype=RAW_DTYPES)
+    logger.info("Cargado %s con encoding=%s, delimitador=%r", path, encoding, info["delimiter"])
 
     # pandas ignora claves de dtype que no existen: mejor fallar fuerte.
     if set(df.columns) != set(RAW_DTYPES):

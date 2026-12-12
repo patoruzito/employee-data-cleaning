@@ -44,9 +44,7 @@ def salary_by_department(df: pd.DataFrame) -> go.Figure:
 
 def headcount_by_region(df: pd.DataFrame) -> go.Figure:
     """Barras apiladas: empleados por región y estado."""
-    counts = (
-        df.groupby(["region", "status"], observed=True).size().reset_index(name="n")
-    )
+    counts = df.groupby(["region", "status"], observed=True).size().reset_index(name="n")
     return px.bar(
         counts,
         x="region",
