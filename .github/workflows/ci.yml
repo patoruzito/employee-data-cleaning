@@ -20,14 +20,16 @@ jobs:
       - name: Docs (-W convierte warnings en errores)
         # nb_execution_mode="off": el notebook se renderiza con sus outputs guardados.
         run: uv run --group docs sphinx-build -W -b html docs docs/_build/html
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - if: vars.DEPLOY_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: docs/_build/html
 
   deploy-docs:
-    # Requiere una vez: Settings → Pages → Source: "GitHub Actions".
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Apagado mientras el repo sea privado (Pages gratis solo en repos públicos).
+    # Para activarlo: repo público → Settings → Pages → Source: "GitHub Actions",
+    # y crear la variable del repo DEPLOY_DOCS=true (Settings → Secrets and variables → Actions).
+    if: vars.DEPLOY_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
     permissions:
