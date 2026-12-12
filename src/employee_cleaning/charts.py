@@ -5,6 +5,28 @@ import plotly.express as px
 import plotly.graph_objects as go
 
 
+def department_pie(df: pd.DataFrame) -> go.Figure:
+    counts = df["department"].value_counts().reset_index()
+    return px.pie(
+        counts,
+        names="department",
+        values="count",
+        title="Empleados por departamento",
+        labels={"department": "Departamento", "count": "Empleados"},
+    )
+
+
+def status_pie(df: pd.DataFrame) -> go.Figure:
+    counts = df["status"].value_counts().reset_index()
+    return px.pie(
+        counts,
+        names="status",
+        values="count",
+        title="Empleados por estado",
+        labels={"status": "Estado", "count": "Empleados"},
+    )
+
+
 def salary_by_department(df: pd.DataFrame) -> go.Figure:
     order = df.groupby("department", observed=True)["salary"].median().sort_values()
     return px.box(

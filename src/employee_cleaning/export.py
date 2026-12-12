@@ -6,10 +6,11 @@ from pathlib import Path
 import pandas as pd
 
 from employee_cleaning.clean import PERFORMANCE, standardize_column_names
+from employee_cleaning.config import PROCESSED_CSV
 
 logger = logging.getLogger(__name__)
 
-CSV_NAME = "employees_clean.csv"
+CSV_NAME = PROCESSED_CSV.name
 PARQUET_NAME = "employees_clean.parquet"
 AUDIT_NAME = "audit_report.json"
 

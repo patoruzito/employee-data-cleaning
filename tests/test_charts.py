@@ -7,6 +7,8 @@ from employee_cleaning.clean import clean
 @pytest.mark.parametrize(
     "make",
     [
+        charts.department_pie,
+        charts.status_pie,
         charts.salary_by_department,
         charts.headcount_by_region,
         charts.performance_distribution,
