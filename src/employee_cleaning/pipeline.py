@@ -25,6 +25,7 @@ def run(raw_path: Path, out_dir: Path) -> pd.DataFrame:
 
 
 def main() -> None:
+    """CLI ``clean-employees``: ``--input`` CSV crudo, ``--output`` carpeta de salida."""
     parser = argparse.ArgumentParser(description="Limpia el dataset de empleados.")
     parser.add_argument("--input", type=Path, default=RAW_CSV, help="CSV crudo")
     parser.add_argument(

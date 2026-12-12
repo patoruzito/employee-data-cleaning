@@ -6,6 +6,7 @@ import plotly.graph_objects as go
 
 
 def department_pie(df: pd.DataFrame) -> go.Figure:
+    """Torta: empleados por departamento."""
     counts = df["department"].value_counts().reset_index()
     return px.pie(
         counts,
@@ -17,6 +18,7 @@ def department_pie(df: pd.DataFrame) -> go.Figure:
 
 
 def status_pie(df: pd.DataFrame) -> go.Figure:
+    """Torta: empleados por estado (Active / Inactive / Pending)."""
     counts = df["status"].value_counts().reset_index()
     return px.pie(
         counts,
@@ -28,6 +30,7 @@ def status_pie(df: pd.DataFrame) -> go.Figure:
 
 
 def salary_by_department(df: pd.DataFrame) -> go.Figure:
+    """Box plot de salario por departamento, ordenado por mediana."""
     order = df.groupby("department", observed=True)["salary"].median().sort_values()
     return px.box(
         df,
@@ -40,6 +43,7 @@ def salary_by_department(df: pd.DataFrame) -> go.Figure:
 
 
 def headcount_by_region(df: pd.DataFrame) -> go.Figure:
+    """Barras apiladas: empleados por región y estado."""
     counts = (
         df.groupby(["region", "status"], observed=True).size().reset_index(name="n")
     )
@@ -54,6 +58,7 @@ def headcount_by_region(df: pd.DataFrame) -> go.Figure:
 
 
 def performance_distribution(df: pd.DataFrame) -> go.Figure:
+    """Barras: empleados por nivel de desempeño (Poor → Excellent)."""
     # value_counts sobre la categoría ordenada respeta Poor < ... < Excellent.
     counts = df["performance_score"].value_counts(sort=False).reset_index()
     return px.bar(
@@ -66,6 +71,7 @@ def performance_distribution(df: pd.DataFrame) -> go.Figure:
 
 
 def hires_over_time(df: pd.DataFrame) -> go.Figure:
+    """Línea: ingresos por trimestre según ``join_date``."""
     hires = df.set_index("join_date").resample("QE").size().reset_index(name="n")
     return px.line(
         hires,

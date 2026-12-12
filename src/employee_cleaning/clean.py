@@ -38,6 +38,7 @@ def standardize_column_names(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def set_index(df: pd.DataFrame, col: str = "employee_id") -> pd.DataFrame:
+    """Usa ``employee_id`` como índice; ``ValueError`` si hay IDs repetidos."""
     out = df.set_index(col)
     # Falla si el ID se repite, en vez de indexar mal en silencio.
     if not out.index.is_unique:

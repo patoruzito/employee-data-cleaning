@@ -27,6 +27,7 @@ def filter_df(
 
 
 def kpis(df: pd.DataFrame) -> dict[str, str]:
+    """KPIs del dashboard ya formateados: empleados, salario mediano y % remoto."""
     if df.empty:
         return {"Empleados": "0", "Salario mediano": "—", "Remoto": "—"}
     return {
@@ -37,6 +38,7 @@ def kpis(df: pd.DataFrame) -> dict[str, str]:
 
 
 def build_ui(df: pd.DataFrame) -> None:
+    """Arma la página: filtros, KPIs, gráficos y botón para re-ejecutar la limpieza."""
     data = {"df": df}  # se reemplaza al re-ejecutar la limpieza
 
     ui.label("Employee dataset — cleaned").classes("text-2xl font-bold")
@@ -95,6 +97,7 @@ def build_ui(df: pd.DataFrame) -> None:
 
 
 def main() -> None:
+    """CLI ``employees-dashboard``: ``--desktop`` abre ventana nativa, ``--port`` elige el puerto."""
     parser = argparse.ArgumentParser(description="Dashboard del dataset limpio.")
     parser.add_argument(
         "--desktop", action="store_true", help="Abrir como app de escritorio"
