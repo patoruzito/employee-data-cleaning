@@ -66,7 +66,8 @@ def audit(raw: pd.DataFrame, clean: pd.DataFrame) -> dict:
     nulos restantes, dtypes finales, valores imputados."""
     raw = standardize_column_names(raw)
     dropped = raw[~raw["employee_id"].isin(clean.index)]
-    salary_missing = int(dropped["salary"].isna().sum())
+    # En el crudo el salario es texto: "N/A" no es NA hasta convertirlo.
+    salary_missing = int(pd.to_numeric(dropped["salary"], errors="coerce").isna().sum())
     return {
         "rows_before": len(raw),
         "rows_after": len(clean),

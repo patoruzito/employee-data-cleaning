@@ -1,15 +1,14 @@
 import json
 
 import pandas as pd
-from test_clean import raw
 
 from employee_cleaning.clean import clean
 from employee_cleaning.export import audit, export, read_clean_csv
-from employee_cleaning.pipeline import run
+from employee_cleaning.pipeline import main, run
 
 
-def test_export_round_trip(tmp_path):
-    df = clean(raw())
+def test_export_round_trip(tmp_path, messy_df):
+    df = clean(messy_df)
     paths = export(df, tmp_path / "out")
     pd.testing.assert_frame_equal(read_clean_csv(paths["csv"]), df)
     parquet = pd.read_parquet(paths["parquet"])
@@ -21,23 +20,29 @@ def test_export_round_trip(tmp_path):
     assert parquet["performance_score"].cat.ordered
 
 
-def test_audit_reports_dropped_rows_and_imputations():
-    # EMP2 sin edad (se imputa), EMP3 sin salario (se descarta)
-    r = pd.concat([raw(), raw(Employee_ID="EMP3", Salary=None).iloc[[1]]])
-    report = audit(r, clean(r))
+def test_audit_reports_dropped_rows_and_imputations(messy_df):
+    report = audit(messy_df, clean(messy_df))
     assert report["rows_before"] == 3 and report["rows_after"] == 2
-    assert report["rows_dropped"] == {"salary_missing": 1, "other": 0}
-    assert report["imputed"] == {"age": 1}
+    assert report["rows_dropped"] == {"salary_missing": 1, "other": 0}  # 008: "N/A"
+    assert report["imputed"] == {"age": 1}  # 009
+    assert report["nulls_remaining"] == {"phone": 1}  # 009: truncado
     assert "email" in report["columns_dropped"]
 
 
-def test_run_writes_csv_parquet_and_audit(tmp_path):
-    src = tmp_path / "raw.csv"
-    raw().to_csv(src, index=False)
+def test_run_writes_csv_parquet_and_audit(tmp_path, messy_csv):
+    raw_text = messy_csv.read_text()
     out = tmp_path / "processed"
-    df = run(src, out)
-    assert len(df) == 2
+    df = run(messy_csv, out)
+    assert list(df.index) == ["007", "009"]
     assert json.loads((out / "audit_report.json").read_text())["rows_after"] == 2
     assert (out / "employees_clean.csv").exists()
     assert (out / "employees_clean.parquet").exists()
-    assert src.read_text() == raw().to_csv(index=False)  # crudo intacto
+    assert messy_csv.read_text() == raw_text  # crudo intacto
+
+
+def test_cli_main(tmp_path, messy_csv, monkeypatch):
+    out = tmp_path / "cli"
+    argv = ["clean-employees", "--input", str(messy_csv), "--output", str(out)]
+    monkeypatch.setattr("sys.argv", argv)
+    main()
+    assert (out / "audit_report.json").exists()

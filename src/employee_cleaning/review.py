@@ -2,17 +2,10 @@
 
 import pandas as pd
 
-from employee_cleaning.clean import standardize_column_names
+from employee_cleaning.clean import ALLOWED, standardize_column_names
 from employee_cleaning.inspect import profile
 
 AGE_RANGE = (18, 70)
-# Conjuntos permitidos: los valores observados en INSPECT (6 deptos, 6 regiones).
-ALLOWED = {
-    "status": {"Active", "Inactive", "Pending"},
-    "performance_score": {"Poor", "Average", "Good", "Excellent"},
-    "department": {"Admin", "Cloud Tech", "DevOps", "Finance", "HR", "Sales"},
-    "region": {"California", "Florida", "Illinois", "Nevada", "New York", "Texas"},
-}
 
 
 def compare_profiles(before: pd.DataFrame, after: pd.DataFrame) -> pd.DataFrame:

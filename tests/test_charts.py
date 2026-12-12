@@ -1,5 +1,4 @@
 import pytest
-from test_clean import raw
 
 from employee_cleaning import charts
 from employee_cleaning.clean import clean
@@ -14,6 +13,6 @@ from employee_cleaning.clean import clean
         charts.hires_over_time,
     ],
 )
-def test_chart_builds_with_data(make):
-    fig = make(clean(raw()))
+def test_chart_builds_with_data(make, messy_df):
+    fig = make(clean(messy_df))
     assert fig.data and fig.layout.title.text

@@ -35,6 +35,7 @@ def test_each_rule_reports_an_error():
         "join_date": pd.to_datetime(["2999-01-01", "2020-01-01"]),
         "department": ["Fianance", "HR"],
         "phone": pd.array(["123", None], dtype="string"),
+        "remote_work": ["yes", "no"],
     }
     for col, values in cases.items():
         errors = validate(valid_df(**{col: values}))

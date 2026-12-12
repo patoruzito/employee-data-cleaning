@@ -3,6 +3,8 @@ import pytest
 
 from employee_cleaning.clean import (
     CATEGORICAL_COLS,
+    DATE_COLS,
+    NUMERIC_COLS,
     clean,
     clean_phone,
     coerce_numeric,
@@ -13,43 +15,52 @@ from employee_cleaning.clean import (
     standardize_categoricals,
     standardize_column_names,
 )
+from employee_cleaning.review import validate
+
+# Orden del pipeline: cada paso recibe la salida del anterior.
+STEPS = [
+    (standardize_column_names, ()),
+    (set_index, ()),
+    (coerce_numeric, (NUMERIC_COLS,)),
+    (parse_dates, (DATE_COLS,)),
+    (split_department_region, ()),
+    (standardize_categoricals, (CATEGORICAL_COLS,)),
+    (handle_missing, ()),
+    (clean_phone, ()),
+]
 
 
-def raw(**overrides) -> pd.DataFrame:
-    row = {
-        "Employee_ID": "EMP1",
-        "First_Name": "Bob",
-        "Last_Name": "Davis",
-        "Age": "30",
-        "Department_Region": "Cloud Tech-Texas",
-        "Status": " Active ",
-        "Join_Date": "4/2/2021",
-        "Salary": "100.5",
-        "Email": "bob.davis@example.com",
-        "Phone": "-123",
-        "Performance_Score": "Good",
-        "Remote_Work": "TRUE",
-    }
-    rows = [row | {"Employee_ID": "EMP2", "Age": None}, row | overrides]
-    return pd.DataFrame(rows, dtype="string")
+def run_until(df: pd.DataFrame, step) -> pd.DataFrame:
+    """Aplica los pasos anteriores a `step` para tener su entrada real."""
+    for fn, args in STEPS:
+        if fn is step:
+            return df
+        df = fn(df, *args)
+    raise ValueError(step)
 
 
-def test_clean_end_to_end_does_not_mutate_input():
-    df = raw()
-    out = clean(df)
-    assert df.columns[0] == "Employee_ID"  # original intacto
-    assert out.loc["EMP1", "department"] == "Cloud Tech"
-    assert out.loc["EMP1", "region"] == "Texas"
-    assert out.loc["EMP1", "status"] == "Active"
-    assert out["remote_work"].dtype == "boolean"
-    assert out["performance_score"].cat.ordered
+@pytest.mark.parametrize("fn,args", STEPS, ids=[fn.__name__ for fn, _ in STEPS])
+def test_steps_do_not_mutate_input(messy_df, fn, args):
+    df = run_until(messy_df, fn)
+    before = df.copy(deep=True)
+    fn(df, *args)
+    pd.testing.assert_frame_equal(df, before)
+
+
+def test_clean_end_to_end_is_valid(messy_df):
+    out = clean(messy_df)
+    assert list(out.index) == ["007", "009"]  # 008 sin salario -> descartada
+    assert validate(out) == []
+    assert out.loc["007", "department"] == "Cloud Tech"
+    assert out.loc["009", "department"] == "DevOps"  # "DEVOPS" sin romper el caso
+    assert out.loc["009", "region"] == "Florida"
+    assert out["performance_score"].tolist() == ["Good", "Poor"]
+    assert out["remote_work"].tolist() == [True, False]
     assert "email" not in out.columns
-    assert out["phone"].isna().all()  # "-123": truncado -> NA
-    assert out.loc["EMP2", "age_imputed"] and not out.loc["EMP1", "age_imputed"]
 
 
 def test_column_names():
-    df = pd.DataFrame(columns=["Employee_ID", "Join Date"])
+    df = pd.DataFrame(columns=["Employee_ID", " Join Date "])
     assert list(standardize_column_names(df).columns) == ["employee_id", "join_date"]
 
 
@@ -58,35 +69,37 @@ def test_set_index_rejects_duplicate_ids():
         set_index(pd.DataFrame({"employee_id": ["a", "a"]}))
 
 
-def test_coerce_numeric_garbage_becomes_na():
-    df = pd.DataFrame({"salary": ["1.5", "abc", None]}, dtype="string")
-    out = coerce_numeric(df, ["salary"])
+def test_salary_na_text_becomes_na(messy_df):
+    df = run_until(messy_df, coerce_numeric)
+    out = coerce_numeric(df, NUMERIC_COLS)
     assert out["salary"].dtype == "Float64"
-    assert out["salary"].isna().tolist() == [False, True, True]
+    assert out.loc["007", "salary"] == 50000
+    assert pd.isna(out.loc["008", "salary"])  # "N/A"
 
 
-def test_parse_dates_bad_value_is_nat():
-    df = pd.DataFrame({"join_date": ["12/7/2023", "2023-13-01"]}, dtype="string")
-    out = parse_dates(df, ["join_date"])
-    assert out["join_date"].iloc[0] == pd.Timestamp("2023-12-07")
-    assert pd.isna(out["join_date"].iloc[1])
+def test_invalid_date_is_nat_not_exception(messy_df):
+    df = run_until(messy_df, parse_dates)
+    out = parse_dates(df, DATE_COLS)
+    assert out.loc["007", "join_date"] == pd.Timestamp("2020-01-15")
+    assert pd.isna(out.loc["008", "join_date"])  # "no-date"
 
 
-def test_categoricals_collapse_spaces_and_map_bools():
-    df = split_department_region(
-        pd.DataFrame(
-            {
-                "status": ["  Active  "],
-                "performance_score": ["Poor"],
-                "remote_work": ["no"],
-                "department_region": ["Cloud   Tech-Texas"],
-            },
-            dtype="string",
-        )
-    )
+def test_other_date_format_is_nat():
+    # Formato fijo a propósito: otro formato no se adivina (podría invertir día/mes).
+    df = pd.DataFrame({"join_date": ["2020/01/15"]}, dtype="string")
+    assert parse_dates(df, ["join_date"])["join_date"].isna().all()
+
+
+def test_status_spaces_and_case_give_same_value(messy_df):
+    df = run_until(messy_df, standardize_categoricals)
     out = standardize_categoricals(df, CATEGORICAL_COLS)
-    assert out.loc[0, "department"] == "Cloud Tech"
-    assert out["remote_work"].tolist() == [False]
+    assert out.loc["007", "status"] == out.loc["008", "status"] == "Active"
+
+
+def test_unknown_category_is_kept_for_validate_to_flag():
+    df = pd.DataFrame({"department": ["Fianance"]}, dtype="string")
+    out = standardize_categoricals(df, ["department"])
+    assert out["department"].tolist() == ["Fianance"]
 
 
 def test_handle_missing_drops_salary_na_imputes_age():
@@ -104,14 +117,21 @@ def test_handle_missing_drops_salary_na_imputes_age():
     assert "email" not in out.columns
 
 
-def test_clean_phone_keeps_last_10_digits_or_na():
-    df = pd.DataFrame(
-        {
-            "phone": pd.array(
-                ["-5551234567", "(1) 555-123-4567", "-123", None], dtype="string"
-            )
-        }
-    )
+def test_clean_phone_returns_10_digits(messy_df):
+    df = standardize_column_names(messy_df)
     out = clean_phone(df)["phone"]
-    assert out.tolist()[:2] == ["5551234567", "5551234567"]
-    assert out.iloc[2:].isna().all()
+    assert out.tolist()[:2] == [
+        "5551234567",
+        "5559876543",
+    ]  # "+1 (555)..." y "555.987..."
+    assert pd.isna(out.iloc[2])  # "-123": truncado -> NA, no un número parcial
+
+
+def test_unexpected_score_and_bool_become_na_with_warning(caplog):
+    df = pd.DataFrame(
+        {"performance_score": ["Great"], "remote_work": ["maybe"]}, dtype="string"
+    )
+    out = standardize_categoricals(df, ["performance_score", "remote_work"])
+    assert out.isna().all().all()
+    assert "performance_score: 1 valores fuera de lo esperado" in caplog.text
+    assert "remote_work: 1 valores fuera de lo esperado" in caplog.text

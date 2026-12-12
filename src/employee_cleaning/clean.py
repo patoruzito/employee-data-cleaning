@@ -22,6 +22,14 @@ PERFORMANCE = pd.CategoricalDtype(
     ["Poor", "Average", "Good", "Excellent"], ordered=True
 )
 BOOL_MAP = {"true": True, "yes": True, "false": False, "no": False}
+# Valores canónicos: los observados en INSPECT (6 deptos, 6 regiones).
+# Los usa standardize_categoricals (mayúsculas) y review.validate (permitidos).
+ALLOWED = {
+    "status": {"Active", "Inactive", "Pending"},
+    "performance_score": set(PERFORMANCE.categories),
+    "department": {"Admin", "Cloud Tech", "DevOps", "Finance", "HR", "Sales"},
+    "region": {"California", "Florida", "Illinois", "Nevada", "New York", "Texas"},
+}
 
 
 def standardize_column_names(df: pd.DataFrame) -> pd.DataFrame:
@@ -86,16 +94,22 @@ def split_department_region(df: pd.DataFrame) -> pd.DataFrame:
 def standardize_categoricals(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     """strip + espacios internos colapsados, y a category / boolean.
 
-    Sin .str.title(): rompería 'DevOps' y 'HR', y INSPECT no encontró
-    mayúsculas inconsistentes ni typos, así que no hay diccionario de mapeo.
+    Mayúsculas: se mapea al valor canónico de ALLOWED sin importar el caso
+    ("ACTIVE " -> "Active"). Sin .str.title(): rompería 'DevOps' y 'HR'.
+    Lo que no está en ALLOWED queda tal cual y review.validate() lo marca.
+    INSPECT no encontró typos, así que no hay diccionario de mapeo.
     """
     out = df.copy()
     for c in cols:
         s = df[c].str.strip().str.replace(r"\s+", " ", regex=True)
+        if c in ALLOWED:
+            canonical = {v.lower(): v for v in ALLOWED[c]}
+            s = s.str.lower().map(canonical).fillna(s).astype("string")
         if c == "remote_work":
             s = s.str.lower().map(BOOL_MAP).astype("boolean")
         elif c == "performance_score":
-            s = s.astype(PERFORMANCE)
+            # Desconocidos -> NA antes del astype: pandas 4 va a lanzar en vez de NA.
+            s = s.where(s.isin(PERFORMANCE.categories)).astype(PERFORMANCE)
         else:
             s = s.astype("category")
         lost = int((s.isna() & df[c].notna()).sum())
@@ -110,6 +124,14 @@ def handle_missing(df: pd.DataFrame) -> pd.DataFrame:
     # salary: variable de análisis principal y solo ~2% NA -> descartar esas filas.
     out = df.dropna(subset=["salary"])
     logger.info("salary: %d filas descartadas por NA", len(df) - len(out))
+    # Categorías que quedaron sin filas se sacan: el CSV no puede guardarlas y el
+    # round-trip fallaría. Las ordenadas (escala fija Poor..Excellent) se mantienen.
+    unordered = [
+        c
+        for c, t in out.dtypes.items()
+        if isinstance(t, pd.CategoricalDtype) and not t.ordered
+    ]
+    out = out.assign(**{c: out[c].cat.remove_unused_categories() for c in unordered})
 
     # age: ~20% NA, descartar perdería un quinto del dataset -> mediana + flag trazable.
     median_age = round(out["age"].median())
