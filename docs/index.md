@@ -1,24 +1,24 @@
 # Employee data cleaning
 
-Pipeline reproducible que toma el CSV "messy" de empleados de Kaggle
+Reproducible pipeline that takes the "messy" employee CSV from Kaggle
 ([desolution01/messy-employee-dataset](https://www.kaggle.com/datasets/desolution01/messy-employee-dataset)),
-lo limpia, lo valida y lo exporta listo para analizar, con un dashboard que lee el resultado.
+cleans it, validates it and exports it ready for analysis, with a dashboard that reads the result.
 
-- **Entrada:** `data/raw/Messy_Employee_dataset.csv`, con 1020 filas y todo como texto.
-- **Salida:** `data/processed/`, con `employees_clean.csv` y `.parquet` (996 filas tipadas) y `audit_report.json`.
+- **Input:** `data/raw/Messy_Employee_dataset.csv`, with 1020 rows, all as text.
+- **Output:** `data/processed/`, with `employees_clean.csv` and `.parquet` (996 typed rows) and `audit_report.json`.
 
-## Uso rápido
+## Quick start
 
 ```bash
 uv run clean-employees --input data/raw/Messy_Employee_dataset.csv --output data/processed
-uv run employees-dashboard            # web en http://localhost:8080
-uv run employees-dashboard --desktop  # ventana de escritorio
+uv run employees-dashboard            # web at http://localhost:8080
+uv run employees-dashboard --desktop  # desktop window
 uv run pytest --cov=employee_cleaning --cov-report=term-missing
 ```
 
 ```{toctree}
 :maxdepth: 2
-:caption: Contenido
+:caption: Contents
 
 workflow
 notebooks/01_cleaning_walkthrough

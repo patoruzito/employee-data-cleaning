@@ -1,4 +1,4 @@
-"""Fase 9 — Dashboard NiceGUI (web o escritorio) sobre el CSV limpio."""
+"""NiceGUI dashboard (web or desktop) over the clean CSV."""
 
 import argparse
 import logging
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def filter_df(df: pd.DataFrame, departments: list[str], regions: list[str]) -> pd.DataFrame:
-    """Selección vacía = sin filtro."""
+    """Empty selection = no filter."""
     mask = pd.Series(True, index=df.index)
     if departments:
         mask &= df["department"].isin(departments)
@@ -27,41 +27,41 @@ def filter_df(df: pd.DataFrame, departments: list[str], regions: list[str]) -> p
 
 
 def kpis(df: pd.DataFrame) -> dict[str, str]:
-    """KPIs del dashboard ya formateados: empleados, salario mediano y % remoto."""
+    """Formatted dashboard KPIs: employees, median salary and % remote."""
     if df.empty:
-        return {"Empleados": "0", "Salario mediano": "—", "Remoto": "—"}
+        return {"Employees": "0", "Median salary": "—", "Remote": "—"}
     return {
-        "Empleados": f"{len(df):,}",
-        "Salario mediano": f"${df['salary'].median():,.0f}",
-        "Remoto": f"{df['remote_work'].mean():.0%}",
+        "Employees": f"{len(df):,}",
+        "Median salary": f"${df['salary'].median():,.0f}",
+        "Remote": f"{df['remote_work'].mean():.0%}",
     }
 
 
-KPI_ICONS = {"Empleados": "groups", "Salario mediano": "payments", "Remoto": "home_work"}
+KPI_ICONS = {"Employees": "groups", "Median salary": "payments", "Remote": "home_work"}
 INTRO = (
-    "Panel del dataset de empleados ya limpio. Filtrá por departamento y región: los "
-    "indicadores y los gráficos se recalculan al instante. «Re-ejecutar limpieza» vuelve "
-    "a procesar el CSV crudo y actualiza el panel con el resultado."
+    "Dashboard of the cleaned employee dataset. Filter by department and region: the "
+    "indicators and charts are recalculated instantly. “Rerun cleaning” processes the raw "
+    "CSV again and updates the dashboard with the result."
 )
 
 
 def build_ui(df: pd.DataFrame) -> None:
-    """Arma la página: filtros, KPIs, gráficos y botón para re-ejecutar la limpieza."""
-    data = {"df": df}  # se reemplaza al re-ejecutar la limpieza
+    """Build the page: filters, KPIs, charts and a button to rerun the cleaning."""
+    data = {"df": df}  # replaced when the cleaning is rerun
 
     ui.colors(primary="#2563eb")
     ui.query("body").classes("bg-slate-100")
-    ui.add_css(".text-justify { hyphens: auto; }")  # corta palabras según <html lang>
+    ui.add_css(".text-justify { hyphens: auto; }")  # breaks words per <html lang>
 
     async def rerun() -> None:
         button.disable()
         try:
             data["df"] = await ng_run.io_bound(pipeline.run, RAW_CSV, PROCESSED_DIR)
-        except Exception as e:  # validación fallida, CSV ilegible, etc.
-            logger.exception("Falló la limpieza")
-            ui.notify(f"Falló la limpieza: {e}", type="negative", multi_line=True)
+        except Exception as e:  # failed validation, unreadable CSV, etc.
+            logger.exception("Cleaning failed")
+            ui.notify(f"Cleaning failed: {e}", type="negative", multi_line=True)
         else:
-            ui.notify(f"Limpieza re-ejecutada: {len(data['df'])} filas", type="positive")
+            ui.notify(f"Cleaning rerun: {len(data['df'])} rows", type="positive")
             dashboard.refresh()
         finally:
             button.enable()
@@ -70,7 +70,7 @@ def build_ui(df: pd.DataFrame) -> None:
         ui.icon("badge", size="md").classes("text-primary")
         ui.label("Employee dataset — cleaned").classes("text-xl font-bold")
         ui.space()
-        button = ui.button("Re-ejecutar limpieza", icon="refresh", on_click=rerun)
+        button = ui.button("Rerun cleaning", icon="refresh", on_click=rerun)
         button.props("unelevated rounded no-caps")
 
     with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-6"):
@@ -80,7 +80,7 @@ def build_ui(df: pd.DataFrame) -> None:
                 departments = (
                     ui.select(
                         sorted(df["department"].cat.categories),
-                        label="Departamento",
+                        label="Department",
                         multiple=True,
                         clearable=True,
                         on_change=lambda: dashboard.refresh(),
@@ -91,7 +91,7 @@ def build_ui(df: pd.DataFrame) -> None:
                 regions = (
                     ui.select(
                         sorted(df["region"].cat.categories),
-                        label="Región",
+                        label="Region",
                         multiple=True,
                         clearable=True,
                         on_change=lambda: dashboard.refresh(),
@@ -116,7 +116,7 @@ def build_ui(df: pd.DataFrame) -> None:
             if view.empty:
                 with ui.card().props("flat bordered").classes("w-full rounded-xl items-center p-8"):
                     ui.icon("search_off", size="xl").classes("text-slate-400")
-                    ui.label("Sin empleados para este filtro.").classes("text-slate-500")
+                    ui.label("No employees match this filter.").classes("text-slate-500")
                 return
             with ui.element("div").classes("w-full grid grid-cols-1 md:grid-cols-2 gap-4"):
                 for fig in (charts.department_pie(view), charts.status_pie(view)):
@@ -134,30 +134,30 @@ def build_ui(df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    """CLI ``employees-dashboard``: ``--desktop`` (ventana nativa) y ``--port``."""
-    parser = argparse.ArgumentParser(description="Dashboard del dataset limpio.")
-    parser.add_argument("--desktop", action="store_true", help="Abrir como app de escritorio")
+    """CLI ``employees-dashboard``: ``--desktop`` (native window) and ``--port``."""
+    parser = argparse.ArgumentParser(description="Dashboard of the clean dataset.")
+    parser.add_argument("--desktop", action="store_true", help="Open as a desktop app")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     if not PROCESSED_CSV.exists():
-        logger.info("No existe %s: corriendo la limpieza primero", PROCESSED_CSV)
+        logger.info("%s does not exist: running the cleaning first", PROCESSED_CSV)
         pipeline.run(RAW_CSV, PROCESSED_DIR)
 
     if sys.platform.startswith("linux"):
-        # pywebview prueba GTK antes que Qt; instalamos pywebview[qt], así que evitamos el intento.
+        # pywebview tries GTK before Qt; we install pywebview[qt], so skip the attempt.
         app.native.start_args["gui"] = "qt"
-        # Sin esto, Qt avisa al cerrar que no pudo liberar el contexto OpenGL.
+        # Without this, Qt warns on close that it couldn't free the OpenGL context.
         os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
     ui.run(
-        # Se relee por página: una pestaña nueva ve el resultado de la última limpieza.
-        # read_clean_csv recupera los dtypes (category, boolean, fechas).
+        # Re-read per page: a new tab sees the result of the latest cleaning.
+        # read_clean_csv recovers the dtypes (category, boolean, dates).
         lambda: build_ui(read_clean_csv(PROCESSED_CSV)),
         title="Employee Dashboard",
-        native=args.desktop,  # True -> ventana nativa vía pywebview
+        native=args.desktop,  # True -> native window via pywebview
         port=args.port,
-        language="es",  # <html lang="es">: textos de Quasar y corte de palabras
+        language="en-US",  # <html lang>: Quasar texts and word breaking
         reload=False,
     )

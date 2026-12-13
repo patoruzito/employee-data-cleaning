@@ -1,4 +1,4 @@
-"""Fixtures escritos a mano: los tests no dependen del CSV de Kaggle."""
+"""Hand-written fixtures: the tests don't depend on the Kaggle CSV."""
 
 from pathlib import Path
 
@@ -8,12 +8,12 @@ import pytest
 
 @pytest.fixture
 def messy_df() -> pd.DataFrame:
-    """Crudo como lo deja load_raw() (todo string), con un problema por celda.
+    """Raw data as load_raw() leaves it (all string), with one problem per cell.
 
-    - 007: ceros a la izquierda en el ID, teléfono con símbolos y +1, depto en minúsculas
-      con espacios dobles.
-    - 008: "ACTIVE " vs "  active", fecha "no-date", salario "N/A" (se descarta).
-    - 009: edad faltante (se imputa), teléfono truncado (-> NA), mayúsculas mezcladas.
+    - 007: leading zeros in the ID, phone with symbols and +1, lowercase department
+      with double spaces.
+    - 008: "ACTIVE " vs "  active", date "no-date", salary "N/A" (dropped).
+    - 009: missing age (imputed), truncated phone (-> NA), mixed casing.
     """
     return pd.DataFrame(
         {
@@ -44,7 +44,7 @@ def messy_df() -> pd.DataFrame:
 
 @pytest.fixture
 def messy_csv(tmp_path, messy_df) -> Path:
-    """messy_df escrito a CSV, para probar la carga real (ceros a la izquierda, etc.)."""
+    """messy_df written to CSV, to test the real load (leading zeros, etc.)."""
     path = tmp_path / "messy.csv"
     messy_df.to_csv(path, index=False)
     return path

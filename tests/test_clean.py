@@ -17,7 +17,7 @@ from employee_cleaning.clean import (
 )
 from employee_cleaning.review import validate
 
-# Orden del pipeline: cada paso recibe la salida del anterior.
+# Pipeline order: each step receives the previous one's output.
 STEPS = [
     (standardize_column_names, ()),
     (set_index, ()),
@@ -31,7 +31,7 @@ STEPS = [
 
 
 def run_until(df: pd.DataFrame, step) -> pd.DataFrame:
-    """Aplica los pasos anteriores a `step` para tener su entrada real."""
+    """Apply the steps before `step` to get its real input."""
     for fn, args in STEPS:
         if fn is step:
             return df
@@ -49,10 +49,10 @@ def test_steps_do_not_mutate_input(messy_df, fn, args):
 
 def test_clean_end_to_end_is_valid(messy_df):
     out = clean(messy_df)
-    assert list(out.index) == ["007", "009"]  # 008 sin salario -> descartada
+    assert list(out.index) == ["007", "009"]  # 008 without salary -> dropped
     assert validate(out) == []
     assert out.loc["007", "department"] == "Cloud Tech"
-    assert out.loc["009", "department"] == "DevOps"  # "DEVOPS" sin romper el caso
+    assert out.loc["009", "department"] == "DevOps"  # "DEVOPS" without breaking the casing
     assert out.loc["009", "region"] == "Florida"
     assert out["performance_score"].tolist() == ["Good", "Poor"]
     assert out["remote_work"].tolist() == [True, False]
@@ -85,7 +85,7 @@ def test_invalid_date_is_nat_not_exception(messy_df):
 
 
 def test_other_date_format_is_nat():
-    # Formato fijo a propósito: otro formato no se adivina (podría invertir día/mes).
+    # Fixed format on purpose: other formats aren't guessed (could swap day/month).
     df = pd.DataFrame({"join_date": ["2020/01/15"]}, dtype="string")
     assert parse_dates(df, ["join_date"])["join_date"].isna().all()
 
@@ -112,7 +112,7 @@ def test_handle_missing_drops_salary_na_imputes_age():
     )
     out = handle_missing(df)
     assert len(out) == 2
-    assert out["age"].tolist() == [20, 20]  # mediana de lo que queda tras descartar
+    assert out["age"].tolist() == [20, 20]  # median of what remains after dropping
     assert out["age_imputed"].tolist() == [False, True]
     assert "email" not in out.columns
 
@@ -123,13 +123,13 @@ def test_clean_phone_returns_10_digits(messy_df):
     assert out.tolist()[:2] == [
         "5551234567",
         "5559876543",
-    ]  # "+1 (555)..." y "555.987..."
-    assert pd.isna(out.iloc[2])  # "-123": truncado -> NA, no un número parcial
+    ]  # "+1 (555)..." and "555.987..."
+    assert pd.isna(out.iloc[2])  # "-123": truncated -> NA, not a partial number
 
 
 def test_unexpected_score_and_bool_become_na_with_warning(caplog):
     df = pd.DataFrame({"performance_score": ["Great"], "remote_work": ["maybe"]}, dtype="string")
     out = standardize_categoricals(df, ["performance_score", "remote_work"])
     assert out.isna().all().all()
-    assert "performance_score: 1 valores fuera de lo esperado" in caplog.text
-    assert "remote_work: 1 valores fuera de lo esperado" in caplog.text
+    assert "performance_score: 1 unexpected values" in caplog.text
+    assert "remote_work: 1 unexpected values" in caplog.text

@@ -13,10 +13,10 @@ UTF8_BOM = b"\xef\xbb\xbf"
 
 
 def sniff_file(path: Path, n_bytes: int = 4096) -> dict:
-    """Detecta encoding probable y delimitador leyendo solo el inicio del archivo.
+    """Detect the likely encoding and delimiter by reading only the start of the file.
 
     Returns:
-        dict con claves ``encoding`` y ``delimiter``.
+        dict with keys ``encoding`` and ``delimiter``.
     """
     with open(path, "rb") as f:
         head = f.read(n_bytes)
@@ -25,7 +25,7 @@ def sniff_file(path: Path, n_bytes: int = 4096) -> dict:
         encoding = "utf-8-sig"
     else:
         try:
-            # final=False: no falla si n_bytes cortó un carácter multibyte al final
+            # final=False: doesn't fail if n_bytes cut a multibyte character at the end
             codecs.getincrementaldecoder("utf-8")().decode(head, final=False)
             encoding = "utf-8"
         except UnicodeDecodeError:
@@ -37,7 +37,7 @@ def sniff_file(path: Path, n_bytes: int = 4096) -> dict:
 
 
 def preview(path: Path, nrows: int = 50) -> pd.DataFrame:
-    """Carga una muestra chica para validar encoding/delimitador/columnas."""
+    """Load a small sample to check encoding/delimiter/columns."""
     info = sniff_file(path)
     return pd.read_csv(
         path,
@@ -49,21 +49,21 @@ def preview(path: Path, nrows: int = 50) -> pd.DataFrame:
 
 
 def load_raw(path: Path) -> pd.DataFrame:
-    """Carga completa con encoding, separador y dtypes EXPLÍCITOS."""
+    """Full load with EXPLICIT encoding, separator and dtypes."""
     info = sniff_file(path)
     encoding = info["encoding"]
     try:
         df = pd.read_csv(path, sep=info["delimiter"], encoding=encoding, dtype=RAW_DTYPES)
     except UnicodeDecodeError:
-        logger.warning("Fallo decodificando %s con %s, reintento con latin-1", path, encoding)
+        logger.warning("Failed to decode %s with %s, retrying with latin-1", path, encoding)
         encoding = "latin-1"
         df = pd.read_csv(path, sep=info["delimiter"], encoding=encoding, dtype=RAW_DTYPES)
-    logger.info("Cargado %s con encoding=%s, delimitador=%r", path, encoding, info["delimiter"])
+    logger.info("Loaded %s with encoding=%s, delimiter=%r", path, encoding, info["delimiter"])
 
-    # pandas ignora claves de dtype que no existen: mejor fallar fuerte.
+    # pandas ignores dtype keys that don't exist: better to fail loudly.
     if set(df.columns) != set(RAW_DTYPES):
         raise ValueError(
-            f"Columnas inesperadas. Faltan: {sorted(set(RAW_DTYPES) - set(df.columns))}, "
-            f"sobran: {sorted(set(df.columns) - set(RAW_DTYPES))}"
+            f"Unexpected columns. Missing: {sorted(set(RAW_DTYPES) - set(df.columns))}, "
+            f"extra: {sorted(set(df.columns) - set(RAW_DTYPES))}"
         )
     return df

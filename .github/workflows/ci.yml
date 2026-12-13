@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv no publica tags mayores (v10) desde v8
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv has not published major tags (v10) since v8
       - run: uv sync --all-groups
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
-      - name: Tests (datos sintéticos, no necesita el CSV de Kaggle)
+      - name: Tests (synthetic data, no Kaggle CSV needed)
         run: uv run pytest --cov=employee_cleaning --cov-report=term-missing
-      - name: Docs (-W convierte warnings en errores)
-        # nb_execution_mode="off": el notebook se renderiza con sus outputs guardados.
+      - name: Docs (-W turns warnings into errors)
+        # nb_execution_mode="off": the notebook is rendered with its saved outputs.
         run: uv run --group docs sphinx-build -W -b html docs docs/_build/html
       - if: vars.DEPLOY_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
@@ -26,9 +26,9 @@ jobs:
           path: docs/_build/html
 
   deploy-docs:
-    # Apagado mientras el repo sea privado (Pages gratis solo en repos públicos).
-    # Para activarlo: repo público → Settings → Pages → Source: "GitHub Actions",
-    # y crear la variable del repo DEPLOY_DOCS=true (Settings → Secrets and variables → Actions).
+    # Off while the repo is private (free Pages only on public repos).
+    # To enable it: public repo → Settings → Pages → Source: "GitHub Actions",
+    # and create the repo variable DEPLOY_DOCS=true (Settings → Secrets and variables → Actions).
     if: vars.DEPLOY_DOCS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest

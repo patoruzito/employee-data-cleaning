@@ -1,4 +1,4 @@
-"""Fase 5 — REVIEW: comparar antes/después y validar el dataset limpio."""
+"""Stage 4 — REVIEW: compare before/after and validate the clean dataset."""
 
 import pandas as pd
 
@@ -9,53 +9,53 @@ AGE_RANGE = (18, 70)
 
 
 def compare_profiles(before: pd.DataFrame, after: pd.DataFrame) -> pd.DataFrame:
-    """profile() del crudo vs. del limpio, columna a columna (dtype, nulos, únicos).
+    """profile() of the raw vs. the clean data, column by column (dtype, nulls, uniques).
 
-    NaN en un lado = la columna no existe ahí (p. ej. email se excluyó,
-    department_region se partió en department/region).
+    NaN on one side = the column doesn't exist there (e.g. email was excluded,
+    department_region was split into department/region).
     """
     cols = ["dtype", "nulls", "unique"]
     b = profile(standardize_column_names(before))[cols]
     a = profile(after.reset_index())[cols]
     out = b.add_suffix("_before").join(a.add_suffix("_after"), how="outer")
-    return out.convert_dtypes()  # el outer join deja los conteos como float
+    return out.convert_dtypes()  # the outer join leaves the counts as float
 
 
 def validate(df: pd.DataFrame) -> list[str]:
-    """Devuelve la lista de errores; vacía = dataset válido."""
+    """Return the list of errors; empty = valid dataset."""
     errors = []
     if not df.index.is_unique:
-        errors.append(f"employee_id: {df.index.duplicated().sum()} duplicados")
+        errors.append(f"employee_id: {df.index.duplicated().sum()} duplicates")
 
     lo, hi = AGE_RANGE
-    bad_age = ~df["age"].between(lo, hi)  # NA cuenta como inválido
+    bad_age = ~df["age"].between(lo, hi)  # NA counts as invalid
     if bad_age.any():
-        errors.append(f"age: {bad_age.sum()} fuera de [{lo}, {hi}] o NA")
+        errors.append(f"age: {bad_age.sum()} outside [{lo}, {hi}] or NA")
 
     bad_salary = ~(df["salary"] > 0).fillna(False)
     if bad_salary.any():
-        errors.append(f"salary: {bad_salary.sum()} <= 0 o NA")
+        errors.append(f"salary: {bad_salary.sum()} <= 0 or NA")
 
     future = df["join_date"] > pd.Timestamp.today()
     if future.any():
-        errors.append(f"join_date: {future.sum()} fechas futuras")
+        errors.append(f"join_date: {future.sum()} future dates")
 
     for col, allowed in ALLOWED.items():
         extra = set(df[col].dropna().unique()) - allowed
         if extra:
-            errors.append(f"{col}: valores no permitidos {sorted(extra)}")
+            errors.append(f"{col}: disallowed values {sorted(extra)}")
 
     if df["remote_work"].dtype != "boolean":
-        errors.append(f"remote_work: dtype {df['remote_work'].dtype}, se esperaba boolean")
+        errors.append(f"remote_work: dtype {df['remote_work'].dtype}, expected boolean")
 
     bad_phone = df["phone"].notna() & ~df["phone"].str.fullmatch(r"\d{10}").fillna(False)
     if bad_phone.any():
-        errors.append(f"phone: {bad_phone.sum()} sin formato de 10 dígitos")
+        errors.append(f"phone: {bad_phone.sum()} not in 10-digit format")
     return errors
 
 
 def assert_valid(df: pd.DataFrame) -> pd.DataFrame:
-    """Lanza ValueError con todos los errores; si no hay, devuelve df (para .pipe())."""
+    """Raise ValueError with every error; if there are none, return df (for .pipe())."""
     if errors := validate(df):
-        raise ValueError("Validación fallida:\n- " + "\n- ".join(errors))
+        raise ValueError("Validation failed:\n- " + "\n- ".join(errors))
     return df

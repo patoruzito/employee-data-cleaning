@@ -1,113 +1,115 @@
-# Flujo de trabajo
+# Workflow
 
-El pipeline tiene 5 etapas, cada una en su propio módulo. `pipeline.run()` las encadena
-y es lo que ejecuta el comando `clean-employees`.
+The pipeline has 5 stages, each in its own module. `pipeline.run()` chains them
+and is what the `clean-employees` command runs.
 
 ```text
 LOAD ──▶ INSPECT ──▶ CLEAN ──▶ REVIEW ──▶ EXPORT
 load.py  inspect.py  clean.py  review.py  export.py
 ```
 
-Las transformaciones son funciones puras `DataFrame -> DataFrame`: no modifican la entrada y
-devuelven un DataFrame nuevo. Por eso se pueden encadenar con `.pipe()` y testear por separado.
+The transformations are pure `DataFrame -> DataFrame` functions: they don't modify their input and
+return a new DataFrame. That is why they can be chained with `.pipe()` and tested separately.
 
 ## 1. Load
 
-`sniff_file()` detecta el encoding (UTF-8, UTF-8 con BOM o latin-1) y el delimitador leyendo solo
-los primeros bytes. `load_raw()` carga **todas las columnas como `string`**, usando el dict
-explícito `RAW_DTYPES`.
+`sniff_file()` detects the encoding (UTF-8, UTF-8 with BOM or latin-1) and the delimiter by reading
+only the first bytes. `load_raw()` loads **every column as `string`**, using the explicit
+`RAW_DTYPES` dict.
 
-¿Por qué todo como texto? Si pandas infiere los tipos, convierte en silencio: `Phone` pasa a entero
-(se pierden el formato y los ceros a la izquierda), un ID `"007"` pasa a `7` y `Age` pasa a float
-porque tiene nulos. Cargando todo como texto, cada conversión se hace a propósito en CLEAN.
+Why everything as text? If pandas infers the types, it converts silently: `Phone` becomes an integer
+(losing the format and leading zeros), an ID `"007"` becomes `7` and `Age` becomes float because it
+has nulls. Loading everything as text, each conversion is done on purpose in CLEAN.
 
-Si el archivo no trae exactamente las columnas esperadas, `load_raw()` falla. Así no se pierde
-una columna en silencio.
+If the file doesn't have exactly the expected columns, `load_raw()` fails. That way no column is
+lost silently.
 
 ## 2. Inspect
 
-`profile()` arma una fila por columna con dtype, nulos, % de nulos, valores únicos y ejemplos.
-Los hallazgos sobre el dataset real fueron estos:
+`profile()` builds one row per column with dtype, nulls, % nulls, unique values and examples.
+These were the findings on the real dataset:
 
-- No hay IDs duplicados, ni espacios sobrantes, ni columna `Name`.
-- `Age`: ~20.7% nulos, con solo 4 valores distintos (25/30/35/40).
-- `Salary`: 24 nulos.
-- `Join_Date`: siempre en formato `M/D/YYYY`.
-- `Department_Region`: combina 6 departamentos y 6 regiones en una sola columna.
-- `Phone`: todos los valores son negativos, por un artefacto del export.
-- `Email`: son placeholders del tipo `first.last@example.com`.
+- No duplicate IDs, no extra whitespace, no `Name` column.
+- `Age`: ~20.7% nulls, with only 4 distinct values (25/30/35/40).
+- `Salary`: 24 nulls.
+- `Join_Date`: always in `M/D/YYYY` format.
+- `Department_Region`: combines 6 departments and 6 regions in a single column.
+- `Phone`: every value is negative, an artifact of the export.
+- `Email`: placeholders like `first.last@example.com`.
 
 ## 3. Clean
 
-| Paso | Qué hace |
+| Step | What it does |
 |---|---|
 | `standardize_column_names` | `Employee_ID` → `employee_id` (snake_case) |
-| `set_index` | `employee_id` pasa a ser el índice; falla si hay duplicados |
-| `coerce_numeric` | `age` → `Int64`, `salary` → `Float64` (tipos nullable); loguea cuántos valores se perdieron |
-| `parse_dates` | `join_date` con formato fijo `%m/%d/%Y`; loguea NaT y fechas futuras |
+| `set_index` | `employee_id` becomes the index; fails on duplicates |
+| `coerce_numeric` | `age` → `Int64`, `salary` → `Float64` (nullable types); logs how many values were lost |
+| `parse_dates` | `join_date` with the fixed format `%m/%d/%Y`; logs NaT and future dates |
 | `split_department_region` | `"Cloud Tech-Texas"` → `department` + `region` |
-| `standardize_categoricals` | quita espacios, normaliza mayúsculas contra los valores canónicos y convierte a `category`; `performance_score` queda **ordenada**; `remote_work` → `boolean` |
-| `handle_missing` | decisiones sobre faltantes (ver abajo) |
-| `clean_phone` | deja solo dígitos y conserva los últimos 10; si quedan menos, NA |
+| `standardize_categoricals` | strips whitespace, normalizes case against the canonical values and converts to `category`; `performance_score` is **ordered**; `remote_work` → `boolean` |
+| `handle_missing` | decisions about missing values (see below) |
+| `clean_phone` | keeps only digits and the last 10; if fewer remain, NA |
 
-Algunas decisiones de diseño:
+Some design decisions:
 
-- **Formato de fecha fijo**, en lugar de dejar que pandas lo adivine: si lo adivina, podría leer
-  día y mes al revés en algunas filas.
-- **Sin `.str.title()`**: convertiría `DevOps` en `Devops` y `HR` en `Hr`. En su lugar, cada valor se
-  compara sin distinguir mayúsculas contra la lista de valores canónicos (`ALLOWED`). Un valor
-  desconocido se conserva tal cual, para que la validación lo marque en vez de esconderlo.
+- **Fixed date format**, instead of letting pandas guess it: if it guesses, it could read day and
+  month swapped in some rows.
+- **No `.str.title()`**: it would turn `DevOps` into `Devops` and `HR` into `Hr`. Instead, each value
+  is compared case-insensitively against the list of canonical values (`ALLOWED`). An unknown value
+  is kept as is, so validation flags it instead of hiding it.
 
-### Faltantes: decisiones
+### Missing values: decisions
 
-| Columna | Decisión | Justificación |
+| Column | Decision | Rationale |
 |---|---|---|
-| `salary` | descartar las filas sin salario | son 24 filas (~2%) y es la variable principal de análisis |
-| `age` | imputar con la mediana + columna `age_imputed` | ~20% nulos: descartarlas perdería un quinto del dataset; el flag deja claro qué edad es real |
-| `email` | excluir la columna | son placeholders y no aportan información |
-| `phone` | NA si no quedan 10 dígitos | mejor un NA que un número parcial |
-| `name` | — | el CSV no trae esa columna |
+| `salary` | drop rows without a salary | 24 rows (~2%) and it is the main analysis variable |
+| `age` | impute with the median + `age_imputed` column | ~20% nulls: dropping them would lose a fifth of the dataset; the flag makes clear which ages are real |
+| `email` | drop the column | placeholders that carry no information |
+| `phone` | NA if 10 digits don't remain | an NA is better than a partial number |
+| `name` | — | the CSV has no such column |
 
 ## 4. Review
 
-- `compare_profiles()` compara `profile()` antes y después (dtypes, nulos y únicos).
-- `validate()` devuelve la lista de errores y `assert_valid()` lanza una excepción con todos juntos.
+- `compare_profiles()` compares `profile()` before and after (dtypes, nulls and uniques).
+- `validate()` returns the list of errors and `assert_valid()` raises an exception with all of them.
 
-Las reglas que se validan son:
+The validated rules are:
 
-- `employee_id` único;
-- `age` entre 18 y 70;
+- unique `employee_id`;
+- `age` between 18 and 70;
 - `salary > 0`;
-- `join_date` no futura;
-- categóricas solo con valores permitidos;
-- `remote_work` booleano;
-- teléfono NA o de 10 dígitos.
+- `join_date` not in the future;
+- categoricals with allowed values only;
+- boolean `remote_work`;
+- phone NA or 10 digits.
 
-`pipeline.run()` llama a `assert_valid()` antes de exportar: **si algo no valida, no se exporta**.
+`pipeline.run()` calls `assert_valid()` before exporting: **if something doesn't validate, nothing
+is exported**.
 
-## 5. Export + auditoría
+## 5. Export + audit
 
-`export()` escribe `employees_clean.csv` (con `employee_id` como índice, en UTF-8) y
-`employees_clean.parquet`. `audit()` resume el proceso en `audit_report.json`:
+`export()` writes `employees_clean.csv` (with `employee_id` as the index, in UTF-8) and
+`employees_clean.parquet`. `audit()` summarizes the process in `audit_report.json`:
 
-- filas: 1020 → 996, con 24 descartadas por falta de salario;
-- columnas eliminadas: `department_region` (partida en dos) y `email`;
-- nulos que quedan: 91 en `phone`;
-- 209 edades imputadas;
-- los dtypes finales.
+- rows: 1020 → 996, with 24 dropped for missing salary;
+- dropped columns: `department_region` (split in two) and `email`;
+- remaining nulls: 91 in `phone`;
+- 209 imputed ages;
+- the final dtypes.
 
 ### CSV vs. Parquet
 
-El CSV **no guarda tipos**: al releerlo, todo vuelve como texto o número inferido. Para que el export
-sea *round-trip safe*, `read_clean_csv()` lo relee con `dtype=` y `parse_dates=` explícitos, y el
-resultado es idéntico al DataFrame limpio. Esto incluye la categoría ordenada de desempeño.
+CSV **doesn't store types**: when read back, everything returns as text or an inferred number. To
+make the export *round-trip safe*, `read_clean_csv()` reads it back with explicit `dtype=` and
+`parse_dates=`, and the result is identical to the clean DataFrame. This includes the ordered
+performance category.
 
-Parquet **sí guarda los tipos** (`Int64`, `boolean`, `datetime`, categorías ordenadas) sin necesidad
-de ayuda. El único matiz es que el índice y los textos de las categorías vuelven como `str` en lugar
-de `string`, con los mismos valores.
+Parquet **does store the types** (`Int64`, `boolean`, `datetime`, ordered categories) without help.
+The only nuance is that the index and the category labels come back as `str` instead of `string`,
+with the same values.
 
 ## Dashboard
 
-`app.py` (NiceGUI) lee el CSV limpio con `read_clean_csv()` y usa las mismas figuras que el
-notebook (`charts.py`). Tiene filtros por departamento y región, KPIs (empleados, salario mediano y
-% remoto) y un botón para re-ejecutar la limpieza.
+`app.py` (NiceGUI) reads the clean CSV with `read_clean_csv()` and uses the same figures as the
+notebook (`charts.py`). It has filters by department and region, KPIs (employees, median salary and
+% remote) and a button to rerun the cleaning.

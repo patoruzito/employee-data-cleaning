@@ -1,10 +1,10 @@
-# Ojo: se importa como employee_cleaning.inspect; no correr este archivo directo
-# (python inspect.py) porque taparía el módulo estándar `inspect`.
+# Careful: import it as employee_cleaning.inspect; don't run this file directly
+# (python inspect.py) because it would shadow the standard `inspect` module.
 import pandas as pd
 
 
 def profile(df: pd.DataFrame, n_examples: int = 3) -> pd.DataFrame:
-    """Una fila por columna: dtype, nulos, % nulos, únicos, ejemplo de valores."""
+    """One row per column: dtype, nulls, % nulls, uniques, example values."""
     nulls = df.isna().sum()
     return pd.DataFrame(
         {

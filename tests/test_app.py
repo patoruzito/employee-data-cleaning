@@ -16,13 +16,13 @@ def test_filter_df_empty_selection_means_all(messy_df):
 
 
 def test_kpis(messy_df):
-    df = clean(messy_df)  # salarios 50000 y 61000.5, remoto True/False
+    df = clean(messy_df)  # salaries 50000 and 61000.5, remote True/False
     assert app.kpis(df) == {
-        "Empleados": "2",
-        "Salario mediano": "$55,500",
-        "Remoto": "50%",
+        "Employees": "2",
+        "Median salary": "$55,500",
+        "Remote": "50%",
     }
-    assert app.kpis(df.iloc[0:0])["Salario mediano"] == "—"
+    assert app.kpis(df.iloc[0:0])["Median salary"] == "—"
 
 
 def test_dashboard_filters_and_rerun(messy_df, monkeypatch):
@@ -36,34 +36,34 @@ def test_dashboard_filters_and_rerun(messy_df, monkeypatch):
             await user.should_see("Employee dataset — cleaned")
             assert len(user.find(kind=ui.plotly).elements) == 4
 
-            # Interacción real: abrir el select y elegir la opción (dispara on_change).
-            user.find(kind=ui.select, content="Departamento").click()
+            # Real interaction: open the select and pick the option (fires on_change).
+            user.find(kind=ui.select, content="Department").click()
             user.find("DevOps").click()
-            # El refresh es asíncrono: esperar un valor que solo existe tras filtrar.
-            await user.should_see("$61,000")  # mediana de DevOps (solo 009)
-            await user.should_not_see("$55,500")  # mediana sin filtro
+            # The refresh is async: wait for a value that only exists after filtering.
+            await user.should_see("$61,000")  # DevOps median (009 only)
+            await user.should_not_see("$55,500")  # unfiltered median
 
-            user.find(kind=ui.select, content="Región").click()
-            user.find("Texas").click()  # DevOps (009) está en Florida
-            await user.should_see("Sin empleados para este filtro.")
+            user.find(kind=ui.select, content="Region").click()
+            user.find("Texas").click()  # DevOps (009) is in Florida
+            await user.should_see("No employees match this filter.")
 
-            user.find("Re-ejecutar limpieza").click()
-            await user.should_see("Limpieza re-ejecutada: 4 filas")
+            user.find("Rerun cleaning").click()
+            await user.should_see("Cleaning rerun: 4 rows")
 
     asyncio.run(scenario())
 
 
 def test_rerun_failure_is_reported_not_crashing(messy_df, monkeypatch):
     def boom(*_):
-        raise ValueError("Validación fallida")
+        raise ValueError("Validation failed")
 
     monkeypatch.setattr(app.pipeline, "run", boom)
 
     async def scenario():
         async with user_simulation(lambda: app.build_ui(clean(messy_df))) as user:
             await user.open("/")
-            user.find("Re-ejecutar limpieza").click()
-            await user.should_see("Falló la limpieza: Validación fallida")
-            await user.should_see("$55,500")  # el dashboard sigue con los datos previos
+            user.find("Rerun cleaning").click()
+            await user.should_see("Cleaning failed: Validation failed")
+            await user.should_see("$55,500")  # the dashboard keeps the previous data
 
     asyncio.run(scenario())

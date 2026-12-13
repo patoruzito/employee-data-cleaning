@@ -1,13 +1,13 @@
-/* Estilos propios sobre furo. Usa sus variables de color: funciona en claro y oscuro. */
+/* Custom styles on top of furo. Uses its color variables: works in light and dark mode. */
 
-/* Texto justificado; hyphens corta palabras en español (<html lang="es">) y evita huecos. */
+/* Justified text; hyphens breaks words per <html lang> and avoids wide gaps. */
 article p,
 article li {
   text-align: justify;
   hyphens: auto;
 }
 
-/* --- Celdas del notebook (myst-nb) como tarjetas --- */
+/* --- Notebook cells (myst-nb) as cards --- */
 div.cell {
   margin: 1.5rem 0;
   border: 1px solid var(--color-background-border);
@@ -38,13 +38,13 @@ div.cell div.cell_output .output pre {
   border-radius: 4px;
 }
 
-/* Logs (stderr): secundarios, en tono apagado. */
+/* Logs (stderr): secondary, in a muted tone. */
 div.cell div.cell_output .output.stderr pre {
   color: var(--color-foreground-muted);
   font-size: 0.8em;
 }
 
-/* --- Tablas de pandas --- */
+/* --- pandas tables --- */
 div.cell_output .output.text_html {
   overflow-x: auto;
 }

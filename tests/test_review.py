@@ -56,7 +56,7 @@ def test_assert_valid_raises_with_all_errors():
     except ValueError as e:
         assert "salary" in str(e) and "region" in str(e)
     else:
-        raise AssertionError("debería haber fallado")
+        raise AssertionError("should have failed")
 
 
 def test_compare_profiles_aligns_renamed_columns():

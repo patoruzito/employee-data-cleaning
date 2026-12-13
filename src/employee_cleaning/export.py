@@ -1,4 +1,4 @@
-"""Fase 6 — EXPORT + auditoría final."""
+"""Stage 5 — EXPORT + final audit."""
 
 import logging
 from pathlib import Path
@@ -14,10 +14,10 @@ CSV_NAME = PROCESSED_CSV.name
 PARQUET_NAME = "employees_clean.parquet"
 AUDIT_NAME = "audit_report.json"
 
-# El CSV no guarda tipos: este dict es lo que los recupera al releer (round-trip).
-# Parquet sí los guarda (Int64, boolean, datetime, category ordenada) sin dtype=;
-# único matiz: el índice y los textos de las categorías vuelven como str en vez
-# de string (mismos valores).
+# CSV doesn't store types: this dict is what recovers them on read-back (round-trip).
+# Parquet does store them (Int64, boolean, datetime, ordered category) without dtype=;
+# the only nuance: the index and the category labels come back as str instead
+# of string (same values).
 CLEAN_DTYPES: dict[str, object] = {
     "employee_id": "string",
     "first_name": "string",
@@ -25,8 +25,8 @@ CLEAN_DTYPES: dict[str, object] = {
     "age": "Int64",
     "status": "category",
     "salary": "Float64",
-    "phone": "string",  # string: un número perdería ceros a la izquierda
-    "performance_score": PERFORMANCE,  # categoría ordenada
+    "phone": "string",  # string: a number would lose leading zeros
+    "performance_score": PERFORMANCE,  # ordered category
     "remote_work": "boolean",
     "department": "category",
     "region": "category",
@@ -36,20 +36,20 @@ DATE_COLS = ["join_date"]
 
 
 def export(df: pd.DataFrame, out_dir: Path) -> dict[str, Path]:
-    """Exporta CSV limpio y Parquet a out_dir; nunca escribe sobre el crudo."""
+    """Export the clean CSV and Parquet to out_dir; never writes over the raw data."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {"csv": out_dir / CSV_NAME, "parquet": out_dir / PARQUET_NAME}
     df.to_csv(paths["csv"], index=True, encoding="utf-8")
     df.to_parquet(paths["parquet"])
-    logger.info("Exportado %d filas a %s", len(df), ", ".join(map(str, paths.values())))
+    logger.info("Exported %d rows to %s", len(df), ", ".join(map(str, paths.values())))
     return paths
 
 
 def read_clean_csv(path: Path) -> pd.DataFrame:
-    """Relee el CSV exportado recuperando los dtypes del dataset limpio."""
-    # dtype="category" directo daría categorías tipo str; el limpio las tiene
-    # tipo string (vienen de columnas string), así que string -> category.
-    # isinstance: CategoricalDtype(...) == "category" también da True.
+    """Read the exported CSV back, recovering the dtypes of the clean dataset."""
+    # dtype="category" directly would give str categories; the clean data has them
+    # as string (they come from string columns), so string -> category.
+    # isinstance: CategoricalDtype(...) == "category" is also True.
     cats = [c for c, t in CLEAN_DTYPES.items() if isinstance(t, str) and t == "category"]
     df = pd.read_csv(
         path,
@@ -61,11 +61,11 @@ def read_clean_csv(path: Path) -> pd.DataFrame:
 
 
 def audit(raw: pd.DataFrame, clean: pd.DataFrame) -> dict:
-    """Resumen final: filas antes/después, descartadas y motivo,
-    nulos restantes, dtypes finales, valores imputados."""
+    """Final summary: rows before/after, dropped rows and why,
+    remaining nulls, final dtypes, imputed values."""
     raw = standardize_column_names(raw)
     dropped = raw[~raw["employee_id"].isin(clean.index)]
-    # En el crudo el salario es texto: "N/A" no es NA hasta convertirlo.
+    # In the raw data salary is text: "N/A" isn't NA until converted.
     salary_missing = int(pd.to_numeric(dropped["salary"], errors="coerce").isna().sum())
     return {
         "rows_before": len(raw),

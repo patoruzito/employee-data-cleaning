@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/patoruzito/employee-data-cleaning/actions/workflows/ci.yml/badge.svg)](https://github.com/patoruzito/employee-data-cleaning/actions/workflows/ci.yml)
 
-Pipeline reproducible con pandas: toma un CSV de empleados "messy", lo limpia, lo valida y lo exporta,
-con una auditoría del proceso, un notebook que lo explica y un dashboard que muestra el resultado.
+Reproducible pandas pipeline: it takes a "messy" employee CSV, cleans it, validates it and exports it,
+with an audit of the process, a notebook that explains it and a dashboard that shows the result.
 
-**Documentación:** <https://patoruzito.github.io/employee-data-cleaning/>
+**Documentation:** <https://patoruzito.github.io/employee-data-cleaning/>
 
 ![Dashboard](docs/img/dashboard.png)
 
-## Estructura
+## Structure
 
 ```
 employee-data-cleaning/
@@ -18,25 +18,25 @@ employee-data-cleaning/
 ├── README.md
 ├── .gitignore
 ├── .python-version
-├── .github/workflows/ci.yml # lint + tests + docs; publica la doc en GitHub Pages
+├── .github/workflows/ci.yml # lint + tests + docs; publishes the docs to GitHub Pages
 ├── data/
-│   ├── raw/                 # CSV original (NO se versiona, NO se modifica)
-│   └── processed/           # salidas limpias (NO se versiona)
+│   ├── raw/                 # original CSV (NOT versioned, NOT modified)
+│   └── processed/           # clean outputs (NOT versioned)
 ├── notebooks/
 │   └── 01_cleaning_walkthrough.ipynb
 ├── src/
 │   └── employee_cleaning/
 │       ├── __init__.py
-│       ├── config.py        # rutas, dtypes, constantes
-│       ├── load.py          # etapa 1
-│       ├── inspect.py       # etapa 2  (ojo: no confundir con el módulo estándar `inspect`, ver nota)
-│       ├── clean.py         # etapa 3
-│       ├── review.py        # etapa 4
-│       ├── export.py        # etapa 5 + auditoría
-│       ├── pipeline.py      # orquesta las 5 etapas + CLI
-│       ├── charts.py        # figuras Plotly reutilizables
-│       └── app.py           # dashboard NiceGUI
-├── tests/                   # datos sintéticos (conftest.py), no usan el CSV de Kaggle
+│       ├── config.py        # paths, dtypes, constants
+│       ├── load.py          # stage 1
+│       ├── inspect.py       # stage 2  (careful: not to be confused with the standard `inspect` module)
+│       ├── clean.py         # stage 3
+│       ├── review.py        # stage 4
+│       ├── export.py        # stage 5 + audit
+│       ├── pipeline.py      # orchestrates the 5 stages + CLI
+│       ├── charts.py        # reusable Plotly figures
+│       └── app.py           # NiceGUI dashboard
+├── tests/                   # synthetic data (conftest.py), they don't use the Kaggle CSV
 │   ├── conftest.py
 │   ├── test_load.py
 │   ├── test_clean.py
@@ -49,75 +49,77 @@ employee-data-cleaning/
     ├── index.md
     ├── workflow.md
     ├── api.md
-    ├── img/                 # capturas para este README
-    └── notebooks/           # symlink a ../notebooks
+    ├── _static/             # custom CSS (justified text, notebook cells)
+    ├── img/                 # screenshots for this README
+    └── notebooks/           # symlink to ../notebooks
 ```
 
-## Datos
+## Data
 
-Para reproducir el proyecto tiene que existir el archivo:
+To reproduce the project this file must exist:
 
 ```
 data/raw/Messy_Employee_dataset.csv
 ```
 
-El CSV no se versiona (`data/raw/*` está en `.gitignore`), así que hay que descargarlo. Es el dataset de Kaggle [desolution01/messy-employee-dataset](https://www.kaggle.com/datasets/desolution01/messy-employee-dataset):
+The CSV is not versioned (`data/raw/*` is in `.gitignore`), so it has to be downloaded. It is the Kaggle dataset [desolution01/messy-employee-dataset](https://www.kaggle.com/datasets/desolution01/messy-employee-dataset):
 
 ```bash
 uv run --no-project --with kagglehub python -c \
   'import kagglehub; print(kagglehub.dataset_download("desolution01/messy-employee-dataset"))'
-cp <ruta-impresa>/Messy_Employee_dataset.csv data/raw/
+cp <printed-path>/Messy_Employee_dataset.csv data/raw/
 ```
 
-## Comandos rápidos
+## Quick commands
 
-| Acción | Comando |
+| Action | Command |
 |---|---|
-| Instalar todo | `uv sync --all-groups` |
-| Correr la limpieza | `uv run clean-employees --input data/raw/Messy_Employee_dataset.csv --output data/processed` |
+| Install everything | `uv sync --all-groups` |
+| Run the cleaning | `uv run clean-employees --input data/raw/Messy_Employee_dataset.csv --output data/processed` |
 | Notebook | `uv run jupyter lab` |
 | Tests | `uv run pytest --cov=employee_cleaning` |
-| Dashboard web | `uv run employees-dashboard` (abre http://localhost:8080) |
-| Dashboard escritorio | `uv run employees-dashboard --desktop` |
+| Web dashboard | `uv run employees-dashboard` (opens http://localhost:8080) |
+| Desktop dashboard | `uv run employees-dashboard --desktop` |
 | Docs | `uv run --group docs sphinx-autobuild docs docs/_build/html` |
 | Lint | `uv run ruff check . && uv run ruff format --check .` |
 
-## Checklist del portfolio
+## Portfolio checklist
 
-- [x] `data/raw` intacto; todo lo generado va a `data/processed`.
-- [x] Carga con encoding y delimitador detectados (`sniff_file`) y `dtype` explícito (`RAW_DTYPES`).
-- [x] Fechas con `pd.to_datetime(errors="coerce")` y formato fijo; se reportan los NaT y las fechas futuras.
-- [x] Categóricas normalizadas: `strip`, mayúsculas contra los valores canónicos y conversión a
-  `category`. No hace falta un mapeo de typos: INSPECT no encontró ninguno, y un valor desconocido lo
-  marca `validate()`.
-- [x] Cada decisión sobre faltantes está justificada por escrito
-  ([docs → Flujo de trabajo](https://patoruzito.github.io/employee-data-cleaning/workflow.html)).
-- [x] Auditoría final (antes/después) exportada como `data/processed/audit_report.json`.
-- [x] El notebook corre completo con Restart & Run All.
-- [x] Tests con datos sintéticos propios, sin depender de Kaggle.
-- [ ] Dashboard funcionando en modo web ✅ y escritorio (falta probar `--desktop` a mano).
-- [x] Docs de Sphinx compilando sin warnings (`-W` en CI).
-- [x] Captura del dashboard y link a la doc en este README.
-- [x] Sección "Qué aprendí".
+- [x] `data/raw` untouched; everything generated goes to `data/processed`.
+- [x] Loading with detected encoding and delimiter (`sniff_file`) and explicit `dtype` (`RAW_DTYPES`).
+- [x] Dates with `pd.to_datetime(errors="coerce")` and a fixed format; NaT and future dates are reported.
+- [x] Normalized categoricals: `strip`, case-insensitive match against the canonical values and
+  conversion to `category`. No typo mapping is needed: INSPECT found none, and `validate()` flags an
+  unknown value.
+- [x] Every decision about missing values is justified in writing
+  ([docs → Workflow](https://patoruzito.github.io/employee-data-cleaning/workflow.html)).
+- [x] Final audit (before/after) exported as `data/processed/audit_report.json`.
+- [x] The notebook runs end to end with Restart & Run All.
+- [x] Tests with their own synthetic data, without depending on Kaggle.
+- [ ] Dashboard working in web mode ✅ and desktop mode (`--desktop` still needs a manual test).
+- [x] Sphinx docs building without warnings (`-W` in CI).
+- [x] Dashboard screenshot and link to the docs in this README.
+- [x] "What I learned" section.
 
-## Qué aprendí
+## What I learned
 
-- **Silent type casting.** Si pandas infiere los tipos, convierte sin avisar: `Phone` pasa a entero,
-  un ID `"007"` pasa a `7` y una columna de enteros con nulos (`Age`) pasa a `float64`. Nada falla,
-  pero el dato cambia. Por eso se carga todo como `string` y cada conversión se hace a propósito.
-- **Inspeccionar antes de cargar.** Detectar encoding y delimitador en los primeros bytes, y
-  perfilar cada columna (nulos, únicos, ejemplos), evita suposiciones. Este dataset era más limpio de
-  lo esperado: no tenía typos ni duplicados, pero sí teléfonos negativos y un formato de fecha único.
-  Las decisiones de limpieza salieron de esos datos y no de una receta.
-- **Parquet conserva tipos; CSV no.** Un CSV es texto: al releerlo hay que volver a declarar `dtype=`
-  y `parse_dates=` (`read_clean_csv`) para recuperar `Int64`, `boolean`, fechas y la categoría
-  ordenada de desempeño. Parquet guarda el esquema, así que esos tipos vuelven solos.
-- **Validar antes de exportar.** `pipeline.run()` no escribe nada si `validate()` encuentra errores,
-  y las funciones puras `DataFrame -> DataFrame` hicieron que cada paso se pudiera testear por separado.
+- **Silent type casting.** If pandas infers the types, it converts without warning: `Phone` becomes
+  an integer, an ID `"007"` becomes `7` and an integer column with nulls (`Age`) becomes `float64`.
+  Nothing fails, but the data changes. That is why everything is loaded as `string` and each
+  conversion is done on purpose.
+- **Inspect before loading.** Detecting encoding and delimiter from the first bytes, and profiling
+  each column (nulls, uniques, examples), avoids assumptions. This dataset was cleaner than expected:
+  it had no typos or duplicates, but it did have negative phone numbers and a single date format.
+  The cleaning decisions came from that data, not from a recipe.
+- **Parquet keeps types; CSV doesn't.** A CSV is text: when reading it back you have to declare
+  `dtype=` and `parse_dates=` again (`read_clean_csv`) to recover `Int64`, `boolean`, dates and the
+  ordered performance category. Parquet stores the schema, so those types come back on their own.
+- **Validate before exporting.** `pipeline.run()` writes nothing if `validate()` finds errors,
+  and the pure `DataFrame -> DataFrame` functions made each step testable on its own.
 
-## Créditos
+## Credits
 
-- Enunciado: roadmap.sh — *Clean a CSV with Pandas*.
+- Brief: roadmap.sh — *Clean a CSV with Pandas*.
 - Dataset: [Messy Employee Dataset](https://www.kaggle.com/datasets/desolution01/messy-employee-dataset)
   (desolution01, Kaggle).
-- Referencia: *I Cleaned a Messy CSV File Using Pandas* (Towards Data Science).
+- Reference: *I Cleaned a Messy CSV File Using Pandas* (Towards Data Science).

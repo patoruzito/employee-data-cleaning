@@ -1,4 +1,4 @@
-"""Fase 4 — CLEAN. Cada paso es DataFrame -> DataFrame nuevo, encadenable con .pipe()."""
+"""Stage 3 — CLEAN. Each step is DataFrame -> new DataFrame, chainable with .pipe()."""
 
 import logging
 import re
@@ -16,12 +16,12 @@ CATEGORICAL_COLS = [
     "department",
     "region",
 ]
-JOIN_DATE_FORMAT = "%m/%d/%Y"  # verificado en INSPECT: todas M/D/YYYY, 0 NaT
+JOIN_DATE_FORMAT = "%m/%d/%Y"  # checked in INSPECT: all M/D/YYYY, 0 NaT
 
 PERFORMANCE = pd.CategoricalDtype(["Poor", "Average", "Good", "Excellent"], ordered=True)
 BOOL_MAP = {"true": True, "yes": True, "false": False, "no": False}
-# Valores canónicos: los observados en INSPECT (6 deptos, 6 regiones).
-# Los usa standardize_categoricals (mayúsculas) y review.validate (permitidos).
+# Canonical values: the ones observed in INSPECT (6 departments, 6 regions).
+# Used by standardize_categoricals (casing) and review.validate (allowed values).
 ALLOWED = {
     "status": {"Active", "Inactive", "Pending"},
     "performance_score": set(PERFORMANCE.categories),
@@ -31,35 +31,35 @@ ALLOWED = {
 
 
 def standardize_column_names(df: pd.DataFrame) -> pd.DataFrame:
-    """Employee_ID -> employee_id: minúsculas, snake_case, sin espacios."""
+    """Employee_ID -> employee_id: lowercase, snake_case, no spaces."""
     return df.rename(columns=lambda c: re.sub(r"\W+", "_", c.strip()).lower())
 
 
 def set_index(df: pd.DataFrame, col: str = "employee_id") -> pd.DataFrame:
-    """Usa ``employee_id`` como índice; ``ValueError`` si hay IDs repetidos."""
+    """Use ``employee_id`` as the index; ``ValueError`` on repeated IDs."""
     out = df.set_index(col)
-    # Falla si el ID se repite, en vez de indexar mal en silencio.
+    # Fail if the ID repeats, instead of silently indexing wrong.
     if not out.index.is_unique:
-        raise ValueError(f"{col} tiene valores duplicados")
+        raise ValueError(f"{col} has duplicate values")
     return out
 
 
 def coerce_numeric(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
-    """to_numeric(errors="coerce"); loguea cuántos no-nulos se perdieron.
+    """to_numeric(errors="coerce"); log how many non-null values were lost.
 
-    Con entrada string, pandas devuelve tipos nullable: Int64 (age), Float64 (salary).
+    With string input, pandas returns nullable types: Int64 (age), Float64 (salary).
     """
     out = df.copy()
     for c in cols:
         converted = pd.to_numeric(df[c], errors="coerce")
         lost = int((converted.isna() & df[c].notna()).sum())
-        logger.info("%s: %d valores no numéricos -> NA, dtype %s", c, lost, converted.dtype)
+        logger.info("%s: %d non-numeric values -> NA, dtype %s", c, lost, converted.dtype)
         out[c] = converted
     return out
 
 
 def parse_dates(df: pd.DataFrame, cols: list[str], fmt: str = JOIN_DATE_FORMAT) -> pd.DataFrame:
-    """to_datetime con formato fijo; reporta NaT, fechas futuras y rango."""
+    """to_datetime with a fixed format; report NaT, future dates and range."""
     out = df.copy()
     today = pd.Timestamp.today().normalize()
     for c in cols:
@@ -67,7 +67,7 @@ def parse_dates(df: pd.DataFrame, cols: list[str], fmt: str = JOIN_DATE_FORMAT) 
         nat = int((parsed.isna() & df[c].notna()).sum())
         future = int((parsed > today).sum())
         logger.info(
-            "%s: %d sin parsear (NaT), %d futuras, rango %s .. %s",
+            "%s: %d unparsed (NaT), %d future, range %s .. %s",
             c,
             nat,
             future,
@@ -79,18 +79,18 @@ def parse_dates(df: pd.DataFrame, cols: list[str], fmt: str = JOIN_DATE_FORMAT) 
 
 
 def split_department_region(df: pd.DataFrame) -> pd.DataFrame:
-    """'Cloud Tech-Texas' -> department='Cloud Tech', region='Texas' (corta en el primer '-')."""
+    """'Cloud Tech-Texas' -> department='Cloud Tech', region='Texas' (splits on the first '-')."""
     parts = df["department_region"].str.partition("-")
     return df.drop(columns="department_region").assign(department=parts[0], region=parts[2])
 
 
 def standardize_categoricals(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
-    """strip + espacios internos colapsados, y a category / boolean.
+    """strip + collapsed inner whitespace, then to category / boolean.
 
-    Mayúsculas: se mapea al valor canónico de ALLOWED sin importar el caso
-    ("ACTIVE " -> "Active"). Sin .str.title(): rompería 'DevOps' y 'HR'.
-    Lo que no está en ALLOWED queda tal cual y review.validate() lo marca.
-    INSPECT no encontró typos, así que no hay diccionario de mapeo.
+    Casing: mapped to the canonical value in ALLOWED regardless of case
+    ("ACTIVE " -> "Active"). No .str.title(): it would break 'DevOps' and 'HR'.
+    Anything not in ALLOWED is kept as is and review.validate() flags it.
+    INSPECT found no typos, so there is no mapping dictionary.
     """
     out = df.copy()
     for c in cols:
@@ -101,53 +101,53 @@ def standardize_categoricals(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
         if c == "remote_work":
             s = s.str.lower().map(BOOL_MAP).astype("boolean")
         elif c == "performance_score":
-            # Desconocidos -> NA antes del astype: pandas 4 va a lanzar en vez de NA.
+            # Unknown -> NA before astype: pandas 4 will raise instead of returning NA.
             s = s.where(s.isin(PERFORMANCE.categories)).astype(PERFORMANCE)
         else:
             s = s.astype("category")
         lost = int((s.isna() & df[c].notna()).sum())
         if lost:
-            logger.warning("%s: %d valores fuera de lo esperado -> NA", c, lost)
+            logger.warning("%s: %d unexpected values -> NA", c, lost)
         out[c] = s
     return out
 
 
 def handle_missing(df: pd.DataFrame) -> pd.DataFrame:
-    """Decisiones de faltantes (justificadas en cada línea)."""
-    # salary: variable de análisis principal y solo ~2% NA -> descartar esas filas.
+    """Missing-value decisions (justified on each line)."""
+    # salary: main analysis variable and only ~2% NA -> drop those rows.
     out = df.dropna(subset=["salary"])
-    logger.info("salary: %d filas descartadas por NA", len(df) - len(out))
-    # Categorías que quedaron sin filas se sacan: el CSV no puede guardarlas y el
-    # round-trip fallaría. Las ordenadas (escala fija Poor..Excellent) se mantienen.
+    logger.info("salary: %d rows dropped for NA", len(df) - len(out))
+    # Categories left without rows are removed: the CSV can't store them and the
+    # round-trip would fail. Ordered ones (fixed Poor..Excellent scale) are kept.
     unordered = [
         c for c, t in out.dtypes.items() if isinstance(t, pd.CategoricalDtype) and not t.ordered
     ]
     out = out.assign(**{c: out[c].cat.remove_unused_categories() for c in unordered})
 
-    # age: ~20% NA, descartar perdería un quinto del dataset -> mediana + flag trazable.
+    # age: ~20% NA, dropping would lose a fifth of the dataset -> median + traceable flag.
     median_age = round(out["age"].median())
     out = out.assign(age_imputed=out["age"].isna(), age=out["age"].fillna(median_age))
-    logger.info("age: %d imputadas con mediana %d", int(out["age_imputed"].sum()), median_age)
+    logger.info("age: %d imputed with median %d", int(out["age_imputed"].sum()), median_age)
 
-    # email: todos placeholders first.last@example.com -> no aporta, se excluye.
-    # name: el CSV no trae columna Name (verificado en INSPECT), nada que eliminar.
+    # email: all placeholders first.last@example.com -> no value, excluded.
+    # name: the CSV has no Name column (checked in INSPECT), nothing to drop.
     return out.drop(columns="email")
 
 
 def clean_phone(df: pd.DataFrame) -> pd.DataFrame:
-    """Quita todo lo que no sea dígito y conserva los últimos 10.
+    """Remove every non-digit and keep the last 10.
 
-    En el crudo todos traen un '-' adelante (artefacto de export). Si tras limpiar
-    quedan menos de 10 dígitos el número está truncado -> NA en vez de uno parcial.
+    In the raw data they all have a leading '-' (export artifact). If fewer than
+    10 digits remain after cleaning the number is truncated -> NA instead of a partial one.
     """
     digits = df["phone"].str.replace(r"\D", "", regex=True).str[-10:]
     phone = digits.where(digits.str.len() == 10, pd.NA)
-    logger.info("phone: %d válidos, %d -> NA", phone.notna().sum(), phone.isna().sum())
+    logger.info("phone: %d valid, %d -> NA", phone.notna().sum(), phone.isna().sum())
     return df.assign(phone=phone)
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """Pipeline completo (fases 4-5) sobre el crudo de load_raw()."""
+    """Full CLEAN pipeline over the raw output of load_raw()."""
     return (
         df.pipe(standardize_column_names)
         .pipe(set_index)

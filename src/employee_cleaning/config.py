@@ -1,28 +1,28 @@
-"""Rutas del proyecto y dtypes explícitos del CSV crudo."""
+"""Project paths and explicit dtypes of the raw CSV."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
-#: CSV original de Kaggle (no se versiona ni se modifica).
+#: Original Kaggle CSV (neither versioned nor modified).
 RAW_CSV = RAW_DIR / "Messy_Employee_dataset.csv"
-#: CSV limpio: lo escribe ``export``, lo lee el dashboard.
+#: Clean CSV: written by ``export``, read by the dashboard.
 PROCESSED_CSV = PROCESSED_DIR / "employees_clean.csv"
 
-#: Todo como ``string``: las conversiones se hacen a propósito en CLEAN.
-#: Verificado con ``preview()``: el CSV no trae columna ``Name``.
+#: Everything as ``string``: conversions are done on purpose in CLEAN.
+#: Checked with ``preview()``: the CSV has no ``Name`` column.
 RAW_DTYPES: dict[str, str] = {
     "Employee_ID": "string",
     "First_Name": "string",
     "Last_Name": "string",
-    "Age": "string",  # numérica limpia, pero se convierte en CLEAN
+    "Age": "string",  # clean numbers, but converted in CLEAN
     "Department_Region": "string",
     "Status": "string",
-    "Join_Date": "string",  # se parsea después con to_datetime
-    "Salary": "string",  # puede traer basura -> to_numeric en CLEAN
+    "Join_Date": "string",  # parsed later with to_datetime
+    "Salary": "string",  # may contain junk -> to_numeric in CLEAN
     "Email": "string",
-    "Phone": "string",  # ¡nunca numérico!
+    "Phone": "string",  # never numeric!
     "Performance_Score": "string",
     "Remote_Work": "string",
 }

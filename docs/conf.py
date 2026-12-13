@@ -1,29 +1,29 @@
-# Configuración de Sphinx: https://www.sphinx-doc.org/en/master/usage/configuration.html
+# Sphinx configuration: https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 project = "employee-data-cleaning"
 copyright = "2026, Leonardo Lopez"
 author = "Leonardo Lopez"
-language = "es"
+language = "en"
 
 extensions = [
-    "sphinx.ext.autodoc",  # API desde docstrings
-    "sphinx.ext.napoleon",  # docstrings estilo Google
-    "sphinx.ext.viewcode",  # link al código fuente
-    "myst_nb",  # Markdown (MyST) + notebooks .ipynb (ya incluye myst_parser)
+    "sphinx.ext.autodoc",  # API from docstrings
+    "sphinx.ext.napoleon",  # Google-style docstrings
+    "sphinx.ext.viewcode",  # link to the source code
+    "myst_nb",  # Markdown (MyST) + .ipynb notebooks (already includes myst_parser)
 ]
 
-# notebooks/ es un symlink a ../notebooks: el notebook vive en un solo lugar.
+# notebooks/ is a symlink to ../notebooks: the notebook lives in a single place.
 exclude_patterns = ["_build", "notebooks/.ipynb_checkpoints"]
 
 html_theme = "furo"
 html_title = "Employee data cleaning"
 html_static_path = ["_static"]
-html_css_files = ["custom.css"]  # texto justificado + celdas/tablas del notebook
+html_css_files = ["custom.css"]  # justified text + notebook cells/tables
 
-# Renderiza el notebook con sus outputs guardados: no necesita el dataset para compilar.
+# Render the notebook with its saved outputs: building doesn't need the dataset.
 nb_execution_mode = "off"
 autodoc_typehints = "description"
-autodoc_member_order = "bysource"  # orden del pipeline, no alfabético
-# Plotly guarda cada figura como JSON propio + HTML: myst-nb no sabe renderizar el JSON
-# y avisa, pero usa el HTML (se dibuja con plotly.js desde CDN). El aviso es ruido.
+autodoc_member_order = "bysource"  # pipeline order, not alphabetical
+# Plotly stores each figure as its own JSON + HTML: myst-nb can't render the JSON
+# and warns, but uses the HTML (drawn with plotly.js from a CDN). The warning is noise.
 suppress_warnings = ["mystnb.unknown_mime_type"]

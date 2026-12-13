@@ -1,6 +1,6 @@
 # API
 
-Referencia generada desde los docstrings, en el orden del pipeline.
+Reference generated from the docstrings, in pipeline order.
 
 ```{eval-rst}
 .. automodule:: employee_cleaning.config

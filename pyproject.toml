@@ -1,7 +1,7 @@
 [project]
 name = "employee-data-cleaning"
 version = "0.1.0"
-description = "Add your description here"
+description = "Reproducible pandas pipeline to clean, validate and export a messy employee CSV, with a NiceGUI dashboard."
 readme = "README.md"
 authors = [
     { name = "patoruzito", email = "leo.lopez.oro@gmail.com" }
@@ -48,7 +48,7 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "PD"] # PD = reglas específicas de pandas
+select = ["E", "F", "I", "B", "UP", "PD"] # PD = pandas-specific rules
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
