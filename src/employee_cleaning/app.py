@@ -2,10 +2,12 @@
 
 import argparse
 import logging
+import os
+import sys
 
 import pandas as pd
+from nicegui import app, ui
 from nicegui import run as ng_run
-from nicegui import ui
 
 from employee_cleaning import charts, pipeline
 from employee_cleaning.config import PROCESSED_CSV, PROCESSED_DIR, RAW_CSV
@@ -103,6 +105,12 @@ def main() -> None:
     if not PROCESSED_CSV.exists():
         logger.info("No existe %s: corriendo la limpieza primero", PROCESSED_CSV)
         pipeline.run(RAW_CSV, PROCESSED_DIR)
+
+    if sys.platform.startswith("linux"):
+        # pywebview prueba GTK antes que Qt; instalamos pywebview[qt], así que evitamos el intento.
+        app.native.start_args["gui"] = "qt"
+        # Sin esto, Qt avisa al cerrar que no pudo liberar el contexto OpenGL.
+        os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
     ui.run(
         # Se relee por página: una pestaña nueva ve el resultado de la última limpieza.
