@@ -23,7 +23,8 @@ employee-data-cleaning/
 │   ├── raw/                 # original CSV (NOT versioned, NOT modified)
 │   └── processed/           # clean outputs (NOT versioned)
 ├── notebooks/
-│   └── 01_cleaning_walkthrough.ipynb
+│   ├── 01_cleaning_walkthrough.ipynb  # how the data is cleaned
+│   └── 02_analysis.ipynb              # what the clean data says
 ├── src/
 │   └── employee_cleaning/
 │       ├── __init__.py

@@ -22,5 +22,6 @@ uv run pytest --cov=employee_cleaning --cov-report=term-missing
 
 workflow
 notebooks/01_cleaning_walkthrough
+notebooks/02_analysis
 api
 ```
