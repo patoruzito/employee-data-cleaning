@@ -37,61 +37,100 @@ def kpis(df: pd.DataFrame) -> dict[str, str]:
     }
 
 
+KPI_ICONS = {"Empleados": "groups", "Salario mediano": "payments", "Remoto": "home_work"}
+INTRO = (
+    "Panel del dataset de empleados ya limpio. Filtrá por departamento y región: los "
+    "indicadores y los gráficos se recalculan al instante. «Re-ejecutar limpieza» vuelve "
+    "a procesar el CSV crudo y actualiza el panel con el resultado."
+)
+
+
 def build_ui(df: pd.DataFrame) -> None:
     """Arma la página: filtros, KPIs, gráficos y botón para re-ejecutar la limpieza."""
     data = {"df": df}  # se reemplaza al re-ejecutar la limpieza
 
-    ui.label("Employee dataset — cleaned").classes("text-2xl font-bold")
+    ui.colors(primary="#2563eb")
+    ui.query("body").classes("bg-slate-100")
+    ui.add_css(".text-justify { hyphens: auto; }")  # corta palabras según <html lang>
 
-    with ui.row().classes("items-center gap-4"):
-        departments = ui.select(
-            sorted(df["department"].cat.categories),
-            label="Departamento",
-            multiple=True,
-            clearable=True,
-            on_change=lambda: dashboard.refresh(),
-        ).classes("min-w-64")
-        regions = ui.select(
-            sorted(df["region"].cat.categories),
-            label="Región",
-            multiple=True,
-            clearable=True,
-            on_change=lambda: dashboard.refresh(),
-        ).classes("min-w-64")
+    async def rerun() -> None:
+        button.disable()
+        try:
+            data["df"] = await ng_run.io_bound(pipeline.run, RAW_CSV, PROCESSED_DIR)
+        except Exception as e:  # validación fallida, CSV ilegible, etc.
+            logger.exception("Falló la limpieza")
+            ui.notify(f"Falló la limpieza: {e}", type="negative", multi_line=True)
+        else:
+            ui.notify(f"Limpieza re-ejecutada: {len(data['df'])} filas", type="positive")
+            dashboard.refresh()
+        finally:
+            button.enable()
 
-        async def rerun() -> None:
-            button.disable()
-            try:
-                data["df"] = await ng_run.io_bound(pipeline.run, RAW_CSV, PROCESSED_DIR)
-            except Exception as e:  # validación fallida, CSV ilegible, etc.
-                logger.exception("Falló la limpieza")
-                ui.notify(f"Falló la limpieza: {e}", type="negative", multi_line=True)
-            else:
-                ui.notify(f"Limpieza re-ejecutada: {len(data['df'])} filas", type="positive")
-                dashboard.refresh()
-            finally:
-                button.enable()
-
+    with ui.header().classes("bg-white text-slate-800 shadow-sm items-center px-6 py-3"):
+        ui.icon("badge", size="md").classes("text-primary")
+        ui.label("Employee dataset — cleaned").classes("text-xl font-bold")
+        ui.space()
         button = ui.button("Re-ejecutar limpieza", icon="refresh", on_click=rerun)
+        button.props("unelevated rounded no-caps")
 
-    @ui.refreshable
-    def dashboard() -> None:
-        view = filter_df(data["df"], departments.value or [], regions.value or [])
-        with ui.row().classes("gap-4"):
-            for name, value in kpis(view).items():
-                with ui.card().classes("min-w-48"):
-                    ui.label(name).classes("text-sm text-gray-500")
-                    ui.label(value).classes("text-2xl font-bold")
-        if view.empty:
-            ui.label("Sin empleados para este filtro.").classes("text-gray-500")
-            return
-        with ui.row().classes("w-full no-wrap"):
-            ui.plotly(charts.department_pie(view)).classes("w-1/2")
-            ui.plotly(charts.status_pie(view)).classes("w-1/2")
-        ui.plotly(charts.hires_over_time(view)).classes("w-full")
-        ui.plotly(charts.salary_by_department(view)).classes("w-full")
+    with ui.column().classes("w-full max-w-6xl mx-auto p-6 gap-6"):
+        with ui.card().props("flat bordered").classes("w-full rounded-xl p-6 gap-4"):
+            ui.label(INTRO).classes("text-justify text-slate-600 leading-relaxed")
+            with ui.row().classes("w-full gap-4"):
+                departments = (
+                    ui.select(
+                        sorted(df["department"].cat.categories),
+                        label="Departamento",
+                        multiple=True,
+                        clearable=True,
+                        on_change=lambda: dashboard.refresh(),
+                    )
+                    .props("outlined dense use-chips")
+                    .classes("min-w-64 grow")
+                )
+                regions = (
+                    ui.select(
+                        sorted(df["region"].cat.categories),
+                        label="Región",
+                        multiple=True,
+                        clearable=True,
+                        on_change=lambda: dashboard.refresh(),
+                    )
+                    .props("outlined dense use-chips")
+                    .classes("min-w-64 grow")
+                )
 
-    dashboard()
+        @ui.refreshable
+        def dashboard() -> None:
+            view = filter_df(data["df"], departments.value or [], regions.value or [])
+            with ui.element("div").classes("w-full grid grid-cols-1 md:grid-cols-3 gap-4"):
+                for name, value in kpis(view).items():
+                    with ui.card().props("flat bordered").classes("rounded-xl"):
+                        with ui.row().classes("items-center gap-4 no-wrap"):
+                            ui.icon(KPI_ICONS[name], size="lg").classes(
+                                "text-primary bg-blue-50 rounded-full p-2"
+                            )
+                            with ui.column().classes("gap-0"):
+                                ui.label(name).classes("text-sm text-slate-500")
+                                ui.label(value).classes("text-2xl font-bold text-slate-800")
+            if view.empty:
+                with ui.card().props("flat bordered").classes("w-full rounded-xl items-center p-8"):
+                    ui.icon("search_off", size="xl").classes("text-slate-400")
+                    ui.label("Sin empleados para este filtro.").classes("text-slate-500")
+                return
+            with ui.element("div").classes("w-full grid grid-cols-1 md:grid-cols-2 gap-4"):
+                for fig in (charts.department_pie(view), charts.status_pie(view)):
+                    with (
+                        ui.card()
+                        .props("flat bordered")
+                        .classes("rounded-xl min-w-0 overflow-hidden")
+                    ):
+                        ui.plotly(fig).classes("w-full")
+            for fig in (charts.hires_over_time(view), charts.salary_by_department(view)):
+                with ui.card().props("flat bordered").classes("w-full rounded-xl overflow-hidden"):
+                    ui.plotly(fig).classes("w-full")
+
+        dashboard()
 
 
 def main() -> None:
@@ -119,5 +158,6 @@ def main() -> None:
         title="Employee Dashboard",
         native=args.desktop,  # True -> ventana nativa vía pywebview
         port=args.port,
+        language="es",  # <html lang="es">: textos de Quasar y corte de palabras
         reload=False,
     )

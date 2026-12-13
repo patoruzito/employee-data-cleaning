@@ -17,6 +17,8 @@ exclude_patterns = ["_build", "notebooks/.ipynb_checkpoints"]
 
 html_theme = "furo"
 html_title = "Employee data cleaning"
+html_static_path = ["_static"]
+html_css_files = ["custom.css"]  # texto justificado + celdas/tablas del notebook
 
 # Renderiza el notebook con sus outputs guardados: no necesita el dataset para compilar.
 nb_execution_mode = "off"
